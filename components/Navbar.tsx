@@ -14,8 +14,8 @@ import {
   tierDescriptions,
   tierLabels
 } from "@/utils/access";
-import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabaseClient";
-import { clearAccessCookie, clearScopedClientState } from "@/utils/storage";
+import { clearSupabaseBrowserSession, getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabaseClient";
+import { clearScopedClientState } from "@/utils/storage";
 
 interface NavbarProps {
   profile: AccessProfile;
@@ -52,16 +52,30 @@ export function Navbar({ profile }: NavbarProps) {
   async function handleLogout() {
     setLoggingOut(true);
 
+    clearScopedClientState();
+    let needsReload = false;
     try {
       if (isSupabaseConfigured()) {
-        const supabase = getSupabaseBrowserClient();
-        await supabase.auth.signOut();
+        const { error } = await getSupabaseBrowserClient().auth.signOut();
+        if (error) {
+          throw error;
+        }
+      }
+    } catch {
+      needsReload = true;
+      // The SDK can leave a persisted session if server sign-out fails.
+      try {
+        clearSupabaseBrowserSession();
+      } catch {
+        console.warn("Unable to remove the browser auth session.");
       }
     } finally {
-      clearScopedClientState(profile.userId);
-      clearAccessCookie();
-      router.replace("/login");
-      router.refresh();
+      if (needsReload) {
+        window.location.replace("/login");
+      } else {
+        router.replace("/login");
+        router.refresh();
+      }
       setLoggingOut(false);
     }
   }

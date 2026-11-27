@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { BrandBlock } from "@/components/BrandBlock";
 import { businesses } from "@/data/businesses";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabaseClient";
 import { getFirstAvailableAppPath } from "@/utils/access";
-import { readClientAccessProfile, setAccessCookie, syncTierFromSession } from "@/utils/storage";
+import { readClientAccessProfile, bindClientSession } from "@/utils/storage";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -19,20 +19,6 @@ export default function LoginPage() {
   const [success, setSuccess] = useState<string | null>(null);
 
   const configured = isSupabaseConfigured();
-
-  useEffect(() => {
-    if (!configured) return;
-
-    const supabase = getSupabaseBrowserClient();
-
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session?.access_token) {
-        setAccessCookie(data.session.access_token, data.session.expires_at);
-        syncTierFromSession(data.session);
-        router.replace(getFirstAvailableAppPath(readClientAccessProfile()));
-      }
-    });
-  }, [configured, router]);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -60,8 +46,7 @@ export default function LoginPage() {
       }
 
       if (data.session?.access_token) {
-        setAccessCookie(data.session.access_token, data.session.expires_at);
-        syncTierFromSession(data.session);
+        bindClientSession(data.session);
       }
 
       router.replace(getFirstAvailableAppPath(readClientAccessProfile()));
@@ -108,8 +93,7 @@ export default function LoginPage() {
       }
 
       if (data.session?.access_token) {
-        setAccessCookie(data.session.access_token, data.session.expires_at);
-        syncTierFromSession(data.session);
+        bindClientSession(data.session);
         router.replace(getFirstAvailableAppPath(readClientAccessProfile()));
         router.refresh();
         return;

@@ -1,0 +1,40 @@
+{
+  "accountA": "00000000-0000-4000-8000-000000000001",
+  "accountB": "00000000-0000-4000-8000-000000000002",
+  "service": "pressure-washing",
+  "records": {
+    "sla_selected_business": "pressure-washing",
+    "sla_active_blueprint": "window-cleaning",
+    "sla_progress_map": {
+      "pressure-washing": [true, false, true, false, false, false, false, false, false, false, false, false, false]
+    },
+    "sla_milestone_map": { "pressure-washing": { "first_week_completed": true } },
+    "sla_kpi_map": { "pressure-washing": { "leads": 7, "quotes": 4, "jobs": 2, "completed": 1, "revenue": 450, "reviews": 1 } },
+    "sla_business_panel_map": {
+      "pressure-washing": { "businessName": "Synthetic A", "generalNotes": "Fixture notes", "updatedAt": "2026-03-25T12:00:00Z" }
+    },
+    "sla_blueprint_task_output_map": { "pressure-washing": { "synthetic-task": true } },
+    "sla_chat_map": { "pressure-washing": [{ "role": "assistant", "text": "Account A legacy chat" }] },
+    "sla_coach_conversation_map": {
+      "pressure-washing": [{ "id": "fixture-turn", "role": "user", "content": "Synthetic A turn", "createdAt": "2026-03-25T12:00:00Z" }]
+    },
+    "sla_coach_summary_map": { "pressure-washing": "Synthetic A summary" },
+    "sla_coach_saved_output_map": {
+      "pressure-washing": [{
+        "id": "fixture-output", "mode": "general", "title": "Synthetic saved output", "text": "Synthetic output", "prompt": "Synthetic prompt",
+        "businessId": "pressure-washing", "userId": "00000000-0000-4000-8000-000000000001", "businessContext": {},
+        "createdAt": "2026-03-25T12:00:00Z"
+      }]
+    },
+    "sla_subscription_tier": "pro"
+  },
+  "accountBRecords": {
+    "sla_selected_business": "pressure-washing",
+    "sla_business_panel_map": { "pressure-washing": { "businessName": "Synthetic B" } }
+  },
+  "unowned": {
+    "sla_selected_business": "gutter-cleaning",
+    "sla_chat_map": { "pressure-washing": [{ "role": "assistant", "text": "Unowned legacy chat" }] },
+    "sla_business_panel_map:anonymous": { "pressure-washing": { "businessName": "Anonymous fixture" } }
+  }
+}

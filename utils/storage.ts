@@ -24,6 +24,7 @@ import { getPhaseIndexByProgress } from "@/utils/benchmarks";
 
 export const STORAGE_KEYS = {
   currentUserId: "sla_current_user_id",
+  suspendedUserId: "sla_suspended_user_id",
   selectedBusiness: "sla_selected_business",
   activeBlueprint: "sla_active_blueprint",
   progressMap: "sla_progress_map",
@@ -59,7 +60,6 @@ const USER_SCOPED_STORAGE_KEYS = new Set<string>([
   STORAGE_KEYS.blueprintTaskOutputMap,
   STORAGE_KEYS.subscriptionTier
 ]);
-const LEGACY_SHARED_STORAGE_KEYS = Array.from(USER_SCOPED_STORAGE_KEYS);
 
 function getCurrentStorageUserId() {
   return readStorage<string | null>(STORAGE_KEYS.currentUserId, null);
@@ -112,17 +112,10 @@ function removeStorageKey(key: string) {
   }
 }
 
-function clearLegacySharedStorage() {
-  if (typeof window === "undefined") {
-    return;
-  }
-
-  LEGACY_SHARED_STORAGE_KEYS.forEach((key) => {
-    try {
-      window.localStorage.removeItem(key);
-    } catch (error) {
-      console.warn(`Failed to clear legacy storage key "${key}"`, error);
-    }
+function clearUnownedRecords() {
+  USER_SCOPED_STORAGE_KEYS.forEach((key) => {
+    removeStorageKey(getScopedStorageKey(key, null));
+    removeStorageKey(key);
   });
 }
 
@@ -142,7 +135,7 @@ function clearCookie(name: string) {
   document.cookie = `${name}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax`;
 }
 
-export function setAccessCookie(token: string, expiresAt?: number | null) {
+function setAccessCookie(token: string, expiresAt?: number | null) {
   if (typeof document === "undefined") {
     return;
   }
@@ -151,30 +144,46 @@ export function setAccessCookie(token: string, expiresAt?: number | null) {
   document.cookie = `${COOKIE_KEYS.accessToken}=${encodeURIComponent(token)}; path=/; SameSite=Lax${expires}`;
 }
 
-export function clearAccessCookie() {
+function clearAccessCookie() {
   clearCookie(COOKIE_KEYS.accessToken);
 }
 
-export function clearScopedClientState(userId = getCurrentStorageUserId()) {
-  if (typeof window === "undefined") {
-    clearCookie(COOKIE_KEYS.selectedBusiness);
-    clearCookie(COOKIE_KEYS.subscriptionTier);
-    return;
-  }
-
-  if (userId) {
-    USER_SCOPED_STORAGE_KEYS.forEach((baseKey) => {
-      removeStorageKey(getScopedStorageKey(baseKey, userId));
-    });
-  }
-
-  removeStorageKey(STORAGE_KEYS.currentUserId);
-  clearLegacySharedStorage();
-  clearCookie(COOKIE_KEYS.selectedBusiness);
-  clearCookie(COOKIE_KEYS.subscriptionTier);
+function removeUserRecords(userId: string) {
+  USER_SCOPED_STORAGE_KEYS.forEach((key) => removeStorageKey(getScopedStorageKey(key, userId)));
 }
 
-export function setSelectedBusinessCookie(value: string | null) {
+function clearSessionMirrors() {
+  clearAccessCookie();
+  clearCookie(COOKIE_KEYS.selectedBusiness);
+  clearCookie(COOKIE_KEYS.subscriptionTier);
+  removeStorageKey(STORAGE_KEYS.currentUserId);
+}
+
+export function suspendScopedClientState() {
+  const userId = getCurrentStorageUserId();
+  if (userId) {
+    writeStorage(STORAGE_KEYS.suspendedUserId, userId);
+  }
+  clearSessionMirrors();
+}
+
+export function clearScopedClientState() {
+  const owners = new Set([
+    getCurrentStorageUserId(),
+    readStorage<string | null>(STORAGE_KEYS.suspendedUserId, null)
+  ]);
+  clearSessionMirrors();
+  removeStorageKey(STORAGE_KEYS.suspendedUserId);
+
+  owners.forEach((userId) => {
+    if (userId) {
+      removeUserRecords(userId);
+    }
+  });
+  clearUnownedRecords();
+}
+
+function setSelectedBusinessCookie(value: string | null) {
   if (value) {
     setCookie(COOKIE_KEYS.selectedBusiness, value);
     return;
@@ -183,7 +192,7 @@ export function setSelectedBusinessCookie(value: string | null) {
   clearCookie(COOKIE_KEYS.selectedBusiness);
 }
 
-export function setTierCookie(value: SubscriptionTier) {
+function setTierCookie(value: SubscriptionTier) {
   setCookie(COOKIE_KEYS.subscriptionTier, value);
 }
 
@@ -193,16 +202,22 @@ function extractTierFromSession(session: Session | null | undefined): Subscripti
   return normalizeSubscriptionTier(appTier ?? userTier);
 }
 
-export function syncTierFromSession(session: Session | null | undefined) {
-  const userId = session?.user?.id ?? null;
-  const tier = extractTierFromSession(session);
-
-  if (userId) {
-    writeStorage(STORAGE_KEYS.currentUserId, userId);
-    writeStorage(getScopedStorageKey(STORAGE_KEYS.subscriptionTier, userId), tier);
+export function bindClientSession(session: Session) {
+  const userId = session.user.id;
+  const previousUserId = getCurrentStorageUserId();
+  const suspendedUserId = readStorage<string | null>(STORAGE_KEYS.suspendedUserId, null);
+  if ((previousUserId && previousUserId !== userId) || (suspendedUserId && suspendedUserId !== userId)) {
+    clearScopedClientState();
+  } else if (!previousUserId && !suspendedUserId) {
+    clearUnownedRecords();
   }
 
-  clearLegacySharedStorage();
+  const tier = extractTierFromSession(session);
+  writeStorage(getScopedStorageKey(STORAGE_KEYS.subscriptionTier, userId), tier);
+  writeStorage(STORAGE_KEYS.currentUserId, userId);
+  removeStorageKey(STORAGE_KEYS.suspendedUserId);
+  setAccessCookie(session.access_token, session.expires_at);
+  setSelectedBusinessCookie(readStorage(getScopedStorageKey(STORAGE_KEYS.selectedBusiness, userId), null));
   setTierCookie(tier);
   return tier;
 }
@@ -211,58 +226,57 @@ export function readClientAccessProfile(): AccessProfile {
   const userId = getCurrentStorageUserId();
   return {
     userId,
-    selectedBusinessId: readStorage<string | null>(getScopedStorageKey(STORAGE_KEYS.selectedBusiness, userId), null),
+    selectedBusinessId: userId ? readStorage<string | null>(getScopedStorageKey(STORAGE_KEYS.selectedBusiness, userId), null) : null,
     tier: normalizeSubscriptionTier(
-      readStorage<SubscriptionTier>(getScopedStorageKey(STORAGE_KEYS.subscriptionTier, userId), "preview")
+      userId ? readStorage<SubscriptionTier>(getScopedStorageKey(STORAGE_KEYS.subscriptionTier, userId), "preview") : "preview"
     )
   };
 }
 
 export function usePersistentState<T>(key: string, fallback: T) {
-  const [value, setValue] = useState<T>(fallback);
-  const [hydrated, setHydrated] = useState(false);
+  const ownerId = getCurrentStorageUserId();
+  const [snapshot, setSnapshot] = useState<{ ownerId: string | null; value: T } | null>(null);
 
   useEffect(() => {
-    const syncFromStorage = () => {
-      setValue(readStorage(getScopedStorageKey(key), fallback));
-      setHydrated(true);
-    };
-
-    const handleStorage = (event: StorageEvent) => {
-      const scopedKey = getScopedStorageKey(key);
-      if (!event.key || event.key === scopedKey || event.key === STORAGE_KEYS.currentUserId) {
-        syncFromStorage();
+    function syncFromStorage(changedKey?: string | null) {
+      const currentOwnerId = getCurrentStorageUserId();
+      const scopedKey = getScopedStorageKey(key, currentOwnerId);
+      if (!changedKey || changedKey === scopedKey || changedKey === STORAGE_KEYS.currentUserId) {
+        setSnapshot({
+          ownerId: currentOwnerId,
+          value: currentOwnerId ? readStorage(scopedKey, fallback) : fallback
+        });
       }
-    };
+    }
 
-    const handleCustomStorage = (event: Event) => {
-      const customEvent = event as CustomEvent<{ key?: string }>;
-      const scopedKey = getScopedStorageKey(key);
-      if (
-        !customEvent.detail?.key ||
-        customEvent.detail.key === scopedKey ||
-        customEvent.detail.key === STORAGE_KEYS.currentUserId
-      ) {
-        syncFromStorage();
-      }
-    };
+    const handleStorage = (event: StorageEvent) => syncFromStorage(event.key);
+    const handleCustomStorage = (event: Event) =>
+      syncFromStorage((event as CustomEvent<{ key?: string }>).detail?.key);
 
     syncFromStorage();
     window.addEventListener("storage", handleStorage);
-    window.addEventListener(STORAGE_EVENT, handleCustomStorage as EventListener);
-
+    window.addEventListener(STORAGE_EVENT, handleCustomStorage);
     return () => {
       window.removeEventListener("storage", handleStorage);
-      window.removeEventListener(STORAGE_EVENT, handleCustomStorage as EventListener);
+      window.removeEventListener(STORAGE_EVENT, handleCustomStorage);
     };
   }, [key]);
 
+  const hydrated = snapshot !== null && snapshot.ownerId === ownerId;
+  const value = hydrated ? snapshot.value : fallback;
+
   function updateValue(next: T | ((previous: T) => T)) {
-    setValue((previous) => {
-      const resolved = next instanceof Function ? next(previous) : next;
-      writeStorage(getScopedStorageKey(key), resolved);
-      return resolved;
-    });
+    if (!ownerId || ownerId !== getCurrentStorageUserId()) {
+      return;
+    }
+
+    const scopedKey = getScopedStorageKey(key, ownerId);
+    const resolved = next instanceof Function ? next(readStorage(scopedKey, value)) : next;
+    writeStorage(scopedKey, resolved);
+    setSnapshot({ ownerId, value: resolved });
+    if (key === STORAGE_KEYS.selectedBusiness) {
+      setSelectedBusinessCookie(resolved as string | null);
+    }
   }
 
   return { hydrated, value, setValue: updateValue };
@@ -270,13 +284,6 @@ export function usePersistentState<T>(key: string, fallback: T) {
 
 export function useSelectedBusiness() {
   const state = usePersistentState<string | null>(STORAGE_KEYS.selectedBusiness, null);
-
-  useEffect(() => {
-    if (state.hydrated) {
-      setSelectedBusinessCookie(state.value);
-    }
-  }, [state.hydrated, state.value]);
-
   return {
     hydrated: state.hydrated,
     selectedBusinessId: state.value,
@@ -286,17 +293,7 @@ export function useSelectedBusiness() {
 
 export function useSubscriptionTier() {
   const state = usePersistentState<SubscriptionTier>(STORAGE_KEYS.subscriptionTier, "preview");
-
-  useEffect(() => {
-    if (state.hydrated) {
-      setTierCookie(normalizeSubscriptionTier(state.value));
-    }
-  }, [state.hydrated, state.value]);
-
-  return {
-    hydrated: state.hydrated,
-    tier: normalizeSubscriptionTier(state.value)
-  };
+  return { hydrated: state.hydrated, tier: normalizeSubscriptionTier(state.value) };
 }
 
 export function useAccessProfile() {
@@ -803,7 +800,10 @@ export function useCoachConversation(
       return;
     }
 
-    const legacyChatMap = readStorage<Record<string, ChatMessage[]>>(STORAGE_KEYS.chatMap, {});
+    const userId = getCurrentStorageUserId();
+    const legacyChatMap = userId
+      ? readStorage<Record<string, ChatMessage[]>>(getScopedStorageKey(STORAGE_KEYS.chatMap, userId), {})
+      : {};
     const legacyMessages = legacyChatMap[businessId];
 
     setValue((previous) => ({
