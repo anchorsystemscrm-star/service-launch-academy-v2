@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { canAccessPath, getFirstAvailableAppPath, normalizeSubscriptionTier } from "@/utils/access";
 
-const protectedRoutes = ["/dashboard", "/blueprint", "/business", "/benchmarks", "/ai-coach", "/pricing"];
+const protectedRoutes = ["/dashboard", "/blueprint", "/business", "/benchmarks", "/ai-coach", "/account"];
 
 export function middleware(request: NextRequest) {
   const accessToken = request.cookies.get("sla-access-token")?.value;
@@ -17,12 +17,6 @@ export function middleware(request: NextRequest) {
   } as const;
 
   const isProtectedRoute = protectedRoutes.some((route) => pathname.startsWith(route));
-
-  // Handle root path here, before React renders anything
-  if (pathname === "/") {
-    const destination = accessToken ? getFirstAvailableAppPath(profile) : "/login";
-    return NextResponse.redirect(new URL(destination, request.url));
-  }
 
   if (pathname === "/login" && accessToken) {
     return NextResponse.redirect(new URL(getFirstAvailableAppPath(profile), request.url));
@@ -41,13 +35,12 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/",
     "/login",
     "/dashboard/:path*",
     "/blueprint/:path*",
     "/business/:path*",
     "/benchmarks/:path*",
     "/ai-coach/:path*",
-    "/pricing/:path*"
+    "/account/:path*"
   ]
 };

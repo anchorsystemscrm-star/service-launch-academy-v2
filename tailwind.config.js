@@ -11,28 +11,25 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        background: "#070d17",
-        panel: "#111b2d",
-        panelAlt: "#16233a",
-        accent: "#53b4ff",
-        accentSecondary: "#3ad4a6",
-        muted: "#9fb0ce",
-        border: "#2a3a58",
-        danger: "#ff7a7a",
-        warning: "#f6b862"
+        background: "rgb(var(--background-rgb) / <alpha-value>)",
+        panel: "rgb(var(--panel-rgb) / <alpha-value>)",
+        panelAlt: "rgb(var(--panel-2-rgb) / <alpha-value>)",
+        accent: "rgb(var(--accent-rgb) / <alpha-value>)",
+        accentSecondary: "rgb(var(--accent-secondary-rgb) / <alpha-value>)",
+        muted: "rgb(var(--muted-rgb) / <alpha-value>)",
+        border: "rgb(var(--border-rgb) / <alpha-value>)",
+        danger: "rgb(var(--error-rgb) / <alpha-value>)",
+        warning: "rgb(var(--warning-rgb) / <alpha-value>)"
       },
       boxShadow: {
-        premium: "0 20px 60px rgba(4, 9, 18, 0.45)",
-        card: "0 10px 30px rgba(4, 9, 18, 0.35)"
+        premium: "0 12px 36px rgba(4, 9, 18, 0.18)",
+        card: "0 3px 12px rgba(4, 9, 18, 0.12)"
       },
       borderRadius: {
         panel: "14px"
       },
       backgroundImage: {
-        "app-gradient":
-          "radial-gradient(circle at 0% 0%, rgba(18, 37, 68, 0.95) 0%, transparent 45%), radial-gradient(circle at 100% 0%, rgba(18, 48, 58, 0.85) 0%, transparent 40%), linear-gradient(170deg, #050b14 0%, #081121 55%, #070d17 100%)",
-        "panel-gradient":
-          "linear-gradient(180deg, rgba(18, 31, 50, 0.96), rgba(14, 24, 39, 0.98))"
+        "panel-gradient": "linear-gradient(156deg, var(--panel-2), var(--panel))"
       },
       keyframes: {
         "fade-up": {

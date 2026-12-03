@@ -1407,7 +1407,7 @@ function buildSoftwareStack(seed: ServiceSeed): SoftwareRecommendation[] {
     },
     {
       category: "CRM",
-      tool: "Anchor Systems or a lightweight pipeline CRM",
+      tool: "Lightweight pipeline or lead tracker",
       requirement: "required",
       notes:
         notes["CRM"] ??

@@ -1,5 +1,7 @@
 "use client";
 
+import { CoachText } from "./CoachText";
+
 import {
   CoachAction,
   CoachChecklistStructured,
@@ -90,7 +92,6 @@ export function CoachResponseRenderer({ response, onActionClick, onSave, saveLab
   const primaryAction = response.primaryAction ?? toActionFromNextStep(response.nextStep);
   const actions = response.actions ?? [];
   const secondaryNextSteps = response.secondaryNextSteps ?? [];
-  const anchorBridge = response.anchorBridge;
   const hasStructuredRenderer =
     (mode === "pricing" && isPricingStructured(response.structured)) ||
     (mode === "checklist" && isChecklistStructured(response.structured)) ||
@@ -119,7 +120,7 @@ export function CoachResponseRenderer({ response, onActionClick, onSave, saveLab
             </span>
           </div>
           {title ? <h2 className="break-words text-xl font-semibold text-white sm:text-2xl">{title}</h2> : null}
-          {!hasStructuredRenderer && text ? <p className="break-words whitespace-normal text-sm leading-6 text-muted">{text}</p> : null}
+          {!hasStructuredRenderer && text ? <CoachText text={text} /> : null}
         </div>
       </div>
 
@@ -131,12 +132,6 @@ export function CoachResponseRenderer({ response, onActionClick, onSave, saveLab
         {mode === "marketing" && isMarketingStructured(response.structured) ? <MarketingRenderer data={response.structured} /> : null}
         {mode === "sop" && isSopStructured(response.structured) ? <SopRenderer data={response.structured} /> : null}
         {mode === "image" && response.image ? <ImageRenderer data={response.image} /> : null}
-
-        {mode === "general" && text ? (
-          <article className="w-full max-w-full overflow-hidden rounded-[24px] border border-white/10 bg-black/20 p-4 sm:p-5">
-            <p className="break-words whitespace-pre-wrap text-sm leading-7 text-slate-100">{text}</p>
-          </article>
-        ) : null}
 
         {(primaryAction || onSave) && (onActionClick || onSave) ? (
           <article className="w-full max-w-full overflow-hidden rounded-[24px] border border-accent/30 bg-accent/10 p-4 sm:p-5">
@@ -184,11 +179,7 @@ export function CoachResponseRenderer({ response, onActionClick, onSave, saveLab
           </article>
         ) : null}
 
-        {anchorBridge ? (
-          <article className="w-full max-w-full overflow-hidden rounded-[22px] border border-cyan-400/20 bg-cyan-500/5 p-4">
-            <p className="break-words whitespace-normal text-sm leading-6 text-slate-100">{anchorBridge}</p>
-          </article>
-        ) : null}
+
       </div>
     </article>
   );

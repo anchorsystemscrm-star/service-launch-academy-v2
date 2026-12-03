@@ -1,16 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import { BrandBlock } from "@/components/BrandBlock";
-import { businesses } from "@/data/businesses";
+import { Icon } from "@/components/Ui";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabaseClient";
 import { getFirstAvailableAppPath } from "@/utils/access";
-import { readClientAccessProfile, setAccessCookie, syncTierFromSession } from "@/utils/storage";
+import { readClientAccessProfile, bindClientSession } from "@/utils/storage";
 
-export default function LoginPage() {
+function AuthForm() {
   const router = useRouter();
+  const signUp = useSearchParams().get("mode") === "signup";
+  const [visible, setVisible] = useState(false);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -19,20 +21,6 @@ export default function LoginPage() {
   const [success, setSuccess] = useState<string | null>(null);
 
   const configured = isSupabaseConfigured();
-
-  useEffect(() => {
-    if (!configured) return;
-
-    const supabase = getSupabaseBrowserClient();
-
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session?.access_token) {
-        setAccessCookie(data.session.access_token, data.session.expires_at);
-        syncTierFromSession(data.session);
-        router.replace(getFirstAvailableAppPath(readClientAccessProfile()));
-      }
-    });
-  }, [configured, router]);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -60,8 +48,7 @@ export default function LoginPage() {
       }
 
       if (data.session?.access_token) {
-        setAccessCookie(data.session.access_token, data.session.expires_at);
-        syncTierFromSession(data.session);
+        bindClientSession(data.session);
       }
 
       router.replace(getFirstAvailableAppPath(readClientAccessProfile()));
@@ -108,8 +95,7 @@ export default function LoginPage() {
       }
 
       if (data.session?.access_token) {
-        setAccessCookie(data.session.access_token, data.session.expires_at);
-        syncTierFromSession(data.session);
+        bindClientSession(data.session);
         router.replace(getFirstAvailableAppPath(readClientAccessProfile()));
         router.refresh();
         return;
@@ -123,154 +109,26 @@ export default function LoginPage() {
     }
   }
 
-  return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(83,180,255,0.18),transparent_35%),radial-gradient(circle_at_bottom_right,rgba(58,212,166,0.12),transparent_30%)]" />
-
-      <div className="relative grid w-full max-w-6xl overflow-hidden rounded-[32px] border border-white/10 bg-slate-950/60 shadow-premium backdrop-blur xl:grid-cols-[1.15fr_0.85fr]">
-        <section className="border-b border-white/10 p-8 sm:p-10 xl:border-b-0 xl:border-r xl:pt-14">
-          <BrandBlock
-            href="/"
-            size="shell"
-            currentLabel="Premium launch operating system for service businesses"
-          />
-
-          <div className="mt-12">
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-muted">
-              Launch with structure
-            </p>
-            <p className="mt-4 max-w-xl text-3xl font-semibold leading-tight text-white sm:text-4xl">
-              A premium operating system for building a real service business in 90 days.
-            </p>
-            <p className="mt-5 max-w-2xl text-base leading-7 text-muted">
-              Choose a business model, work the weekly blueprint, benchmark your progress,
-              and use the built-in AI coach to tighten pricing, follow-up, and delivery.
-            </p>
-          </div>
-
-          <div className="mt-10 grid gap-4 sm:grid-cols-3">
-            {[
-              { label: "Business Models", value: String(businesses.length) },
-              { label: "Weekly Milestones", value: "13" },
-              { label: "Launch Horizon", value: "90 Days" },
-            ].map((item) => (
-              <div
-                key={item.label}
-                className="rounded-[24px] border border-white/10 bg-white/5 p-5"
-              >
-                <p className="text-2xl font-semibold text-white">{item.value}</p>
-                <p className="mt-2 text-sm text-muted">{item.label}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-8 rounded-[24px] border border-white/10 bg-white/5 p-5">
-            <p className="text-sm font-semibold text-white">Preview-first access model</p>
-            <p className="mt-2 text-sm leading-6 text-muted">
-              New accounts start on Preview to explore service opportunities first. Core, Pro,
-              and Elite unlock the deeper operating system as account access expands.
-            </p>
-          </div>
-        </section>
-
-        <section className="p-8 sm:p-10">
-          <div className="mx-auto w-full max-w-md">
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-muted">
-              Member Login
-            </p>
-            <h2 className="mt-3 text-3xl font-semibold text-white">Welcome back</h2>
-            <p className="mt-3 text-sm leading-6 text-muted">
-              Sign in with your email and password to access your workspace. New accounts
-              start on Preview and unlock additional operating layers based on account access.
-            </p>
-
-            <form onSubmit={handleSubmit} className="mt-8 grid gap-4">
-              <label className="grid gap-2">
-                <span className="text-sm font-medium text-slate-200">Email</span>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="founder@example.com"
-                  className="rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-white outline-none transition focus:border-accent/70 focus:ring-2 focus:ring-accent/20"
-                  required
-                />
-              </label>
-
-              <label className="grid gap-2">
-                <span className="text-sm font-medium text-slate-200">Password</span>
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  placeholder="••••••••"
-                  className="rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-white outline-none transition focus:border-accent/70 focus:ring-2 focus:ring-accent/20"
-                  required
-                />
-              </label>
-
-              {error && (
-                <p className="rounded-2xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-red-200">
-                  {error}
-                </p>
-              )}
-
-              {success && (
-                <p className="rounded-2xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-200">
-                  {success}
-                </p>
-              )}
-
-              <div className="grid gap-3">
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="rounded-2xl border border-accent/40 bg-accent/10 px-5 py-3 text-sm font-semibold text-white transition hover:border-accent/80 hover:bg-accent/15 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {loading ? "Processing..." : "Sign in"}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleCreateAccount}
-                  disabled={loading}
-                  className="rounded-2xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {loading ? "Processing..." : "Create Account"}
-                </button>
-              </div>
-            </form>
-
-            <div className="mt-6 rounded-[24px] border border-white/10 bg-white/5 p-5">
-              <p className="text-sm font-semibold text-white">Need plan details first?</p>
-              <p className="mt-2 text-sm leading-6 text-muted">
-                Once you sign in, you can compare Preview, Core, Pro, and Elite plans from the
-                in-app pricing page.
-              </p>
-              <div className="mt-4 inline-flex rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-white">
-                Pricing unlocks after sign-in
-              </div>
-            </div>
-
-            {!configured && (
-              <div className="mt-8 rounded-[24px] border border-white/10 bg-white/5 p-5">
-                <p className="text-sm font-semibold text-white">Supabase setup</p>
-                <p className="mt-2 text-sm leading-6 text-muted">
-                  Configure{" "}
-                  <code className="rounded bg-black/20 px-1.5 py-0.5">
-                    NEXT_PUBLIC_SUPABASE_URL
-                  </code>{" "}
-                  and{" "}
-                  <code className="rounded bg-black/20 px-1.5 py-0.5">
-                    NEXT_PUBLIC_SUPABASE_ANON_KEY
-                  </code>{" "}
-                  in Vercel and your local environment for email/password authentication.
-                </p>
-              </div>
-            )}
-          </div>
-        </section>
-      </div>
+  return <div className="sla-auth">
+    <div className="sla-auth-header"><BrandBlock href="/" /><a href="/">Back to home</a></div>
+    <div className="sla-auth-grid">
+      <section className="sla-auth-intro"><div className="sla-section-icon"><Icon name="blueprint" size={26} /></div><p className="sla-eyebrow">Your business workspace</p><h2>Big goals.<br />Clear next steps.</h2><p>Build a service business with a Blueprint, weekly tasks and AI guidance.</p><ul><li><Icon name="check" size={17} /> Pick the business you want to build</li><li><Icon name="check" size={17} /> Follow your launch roadmap</li><li><Icon name="check" size={17} /> Work through decisions with AI Coach</li></ul></section>
+      <section className="sla-card sla-auth-card">
+        <p className="sla-eyebrow">{signUp ? "Get started" : "Welcome back"}</p><h1>{signUp ? "Create an account" : "Sign in"}</h1>
+        <p className="sla-muted">{signUp ? "Explore the business library with a free Preview account." : "Open your Service Launch Academy workspace."}</p>
+        <form method="post" onSubmit={(event) => { if (signUp) { event.preventDefault(); void handleCreateAccount(); } else void handleSubmit(event); }}>
+          <label className="sla-field"><span>Email address</span><input type="email" name="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" /></label>
+          <label className="sla-field"><span>Password</span><div className="sla-password"><input type={visible ? "text" : "password"} name="password" required autoComplete={signUp ? "new-password" : "current-password"} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" /><button type="button" aria-label={visible ? "Hide password" : "Show password"} aria-pressed={visible} onClick={() => setVisible(!visible)}><Icon name="eye" size={18} /></button></div></label>
+          {error && <p className="sla-alert" role="alert">{error}</p>}
+          {success && <p className="sla-notice" role="status">{success}</p>}
+          <button type="submit" className="sla-button sla-button--primary" disabled={loading}>{loading ? "Please wait…" : signUp ? "Create account" : "Sign in"}<Icon name="arrow" size={17} /></button>
+        </form>
+        <p className="sla-auth-switch">{signUp ? "Already have an account?" : "New to Service Launch Academy?"} <a href={signUp ? "/login" : "/login?mode=signup"}>{signUp ? "Sign in" : "Create an account"}</a></p>
+      </section>
     </div>
-  );
+  </div>;
+}
+
+export default function LoginPage() {
+  return <Suspense fallback={<div className="sla-empty" role="status">Loading sign in…</div>}><AuthForm /></Suspense>;
 }

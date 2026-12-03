@@ -1,13 +1,14 @@
 "use client";
 
+import { PageHeading } from "@/components/Ui";
+
 import type { ReactNode } from "react";
 
 import Link from "next/link";
 
-import { BusinessFlowPreviewCard } from "@/components/BusinessFlowPreviewCard";
 import { Business, BusinessPanelData, SubscriptionTier } from "@/types/business";
 import { tierLabels } from "@/utils/access";
-import { getBusinessSetupStrength, shouldShowAnchorSystemsCard } from "@/utils/benchmarks";
+import { getBusinessSetupStrength } from "@/utils/benchmarks";
 import { BusinessPanelEditableField } from "@/utils/storage";
 
 interface BusinessWorkspaceProps {
@@ -249,14 +250,6 @@ export function BusinessWorkspace({
   onFieldsChange
 }: BusinessWorkspaceProps) {
   const strength = getBusinessSetupStrength(panel);
-  const shouldShowAnchorCard = shouldShowAnchorSystemsCard(panel, {
-    leads: panel.leads,
-    quotes: panel.quoted,
-    jobs: panel.booked,
-    completed: panel.completed,
-    revenue: 0,
-    reviews: 0
-  });
   const missingCritical = [
     !panel.phone ? "Phone" : null,
     !panel.bookingMethod ? "Booking" : null,
@@ -266,37 +259,15 @@ export function BusinessWorkspace({
   function jumpTo(id: string) {
     const element = document.getElementById(id);
     if (element) {
-      element.scrollIntoView({ behavior: "smooth", block: "start" });
+      element.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
     }
   }
 
   return (
     <div className="mx-auto w-full max-w-7xl animate-fade-up">
-      <section className="panel-surface w-full max-w-full overflow-hidden p-6 sm:p-8">
-        <p className="text-sm font-semibold uppercase tracking-[0.18em] text-accent">Business</p>
-        <div className="mt-3 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-3xl">
-            <h1 className="text-3xl font-semibold text-white sm:text-4xl">Your Business</h1>
-            <p className="mt-3 break-words text-base leading-7 text-muted">
-              Build this workspace as the business gets more real. Blueprint gives the reference material, AI Coach helps draft it, and this page becomes the version you actually want to run.
-            </p>
-          </div>
-          <div className="grid gap-2 rounded-[22px] border border-white/10 bg-white/5 px-5 py-4 text-sm text-slate-200">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-white/10 bg-black/20 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-white">
-                {panel.serviceType}
-              </span>
-              <span className="rounded-full border border-white/10 bg-black/20 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-white">
-                {tierLabels[currentTier]}
-              </span>
-              <span className="rounded-full border border-white/10 bg-black/20 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-white">
-                {panel.currentPhase}
-              </span>
-            </div>
-            <p className="text-xs leading-5 text-muted">{formatUpdatedAt(updatedAt)}</p>
-          </div>
-        </div>
-      </section>
+      <PageHeading eyebrow="Operate" title="Business workspace" description={`${panel.serviceType} · ${panel.currentPhase}`} />
+      <div className="sla-workspace-status"><span className="sla-badge">{tierLabels[currentTier]}</span><span className="sla-muted">{formatUpdatedAt(updatedAt)}</span></div>
+
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]">
         <section id="current-focus" className="panel-surface scroll-mt-36 w-full max-w-full overflow-hidden p-5 sm:p-6">
@@ -932,15 +903,6 @@ export function BusinessWorkspace({
             </div>
           </div>
         </Section>
-
-        {shouldShowAnchorCard ? (
-          <BusinessFlowPreviewCard
-            businessName={panel.businessName || panel.serviceType}
-            coreOffer={panel.starterOffer || business.recommended_first_offer}
-            leadSourcePlan={panel.leadSourcePlan}
-            compact
-          />
-        ) : null}
 
         <Section
           id="general-notes"

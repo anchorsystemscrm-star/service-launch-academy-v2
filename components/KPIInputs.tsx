@@ -18,10 +18,10 @@ const fieldConfig: Array<{ key: keyof KPIData; label: string; step: number }> = 
 
 export function KPIInputs({ value, onChange }: KPIInputsProps) {
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
+    <div className="sla-kpi-inputs">
       {fieldConfig.map((field) => (
-        <label key={field.key} className="rounded-[20px] border border-white/10 bg-white/5 p-4">
-          <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.14em] text-muted">{field.label}</span>
+        <label key={field.key} className="sla-field">
+          <span className="sla-kpi-label">{field.label}</span>
           <input
             type="number"
             min={0}
@@ -33,7 +33,7 @@ export function KPIInputs({ value, onChange }: KPIInputsProps) {
                 [field.key]: Number(event.target.value || 0)
               })
             }
-            className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2.5 text-white outline-none transition focus:border-accent/70 focus:ring-2 focus:ring-accent/20"
+            className="sla-kpi-input"
           />
         </label>
       ))}

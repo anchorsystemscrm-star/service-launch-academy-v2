@@ -73,7 +73,7 @@ export const tierDescriptions: Record<SubscriptionTier, string> = {
   preview: "Explore service categories and compare launch opportunities before upgrading.",
   core: "Unlock the full launch blueprint, setup guidance, tools, pricing, operations, licensing, and insurance content.",
   pro: "Everything in Core plus AI Coach, guided prompts, and execution support.",
-  elite: "Everything in Pro plus advanced systems and Anchor Systems integration previews."
+  elite: "Everything in Pro plus advanced systems, marketing, SOP and image tools."
 };
 
 export function hasTierAccess(currentTier: SubscriptionTier, requiredTier: SubscriptionTier) {
@@ -129,7 +129,7 @@ export function getCheckoutHref(plan: SubscriptionTier) {
     return "/dashboard";
   }
 
-  return `/api/checkout?plan=${plan}`;
+  return getPricingHref(plan);
 }
 
 export function getNextUpgradeTier(currentTier: SubscriptionTier): SubscriptionTier | null {
@@ -163,7 +163,7 @@ export function getProgressUpgradePrompt(currentTier: SubscriptionTier, progress
       body:
         currentTier === "core"
           ? "Unlock AI guidance and tactical prompts so the final stretch moves faster and with less hesitation."
-          : "Unlock advanced systems and Anchor setup so this blueprint turns into a tighter operating machine."
+          : "Unlock advanced systems guidance so this blueprint turns into a tighter operating machine."
     };
   }
 
@@ -186,7 +186,7 @@ export function getProgressUpgradePrompt(currentTier: SubscriptionTier, progress
     body:
       currentTier === "core"
         ? "Unlock AI guidance to sharpen decisions while you are still building the operating rhythm."
-        : "Unlock Elite systems and Anchor setup when you are ready to systemize what is starting to work."
+        : "Unlock Elite systems guidance when you are ready to systemize what is starting to work."
   };
 }
 
@@ -199,7 +199,7 @@ export function getUpgradeMessage(requiredTier: SubscriptionTier) {
     return "Upgrade to Pro to unlock guided AI execution support.";
   }
 
-  return "Upgrade to Elite to unlock advanced systems and Anchor integration previews.";
+  return "Upgrade to Elite to unlock advanced systems, planning and image generation.";
 }
 
 export function getRequiredTierForCoachMode(mode: CoachMode): SubscriptionTier {

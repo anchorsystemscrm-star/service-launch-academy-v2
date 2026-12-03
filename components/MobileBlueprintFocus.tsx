@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { Action, Icon, ProgressBar } from "@/components/Ui";
+import { taskHref } from "@/components/BlueprintTaskDetail";
 import { BlueprintCelebrationOverlay } from "@/components/BlueprintCelebrationOverlay";
 import { BlueprintTaskSupportPanel } from "@/components/BlueprintTaskSupportPanel";
 import { ExecutionStageCard } from "@/components/ExecutionStageCard";
@@ -10,13 +12,11 @@ import {
   ExecutionStageStatus,
   blueprintMilestones,
   executionStageWeekMap,
-  getBlueprintAnchorStage,
   getBlueprintGuidedAction,
   getBlueprintTaskCoachHref,
   getChecklistCompletion,
   getExecutionStageStatus,
   getMilestoneState,
-  getNextActionSuggestion,
   milestoneTemplate
 } from "@/utils/benchmarks";
 import { useBlueprintMilestones } from "@/utils/storage";
@@ -38,6 +38,7 @@ type CelebrationState = {
 };
 
 interface MobileBlueprintFocusProps {
+  selectedTaskId?: string;
   businessId: string;
   executionPlan: ExecutionStage[];
   phases: Phase[];
@@ -56,17 +57,6 @@ const stepRewardCopy = [
   "Momentum building",
   "Nice — keep moving",
   "Locked in"
-] as const;
-
-const sparkleOffsets = [
-  { top: "24%", left: "33%" },
-  { top: "30%", left: "68%" },
-  { top: "42%", left: "22%" },
-  { top: "44%", left: "77%" },
-  { top: "60%", left: "28%" },
-  { top: "66%", left: "72%" },
-  { top: "72%", left: "40%" },
-  { top: "74%", left: "58%" }
 ] as const;
 
 function getFallbackPosition(executionPlan: ExecutionStage[]): TaskPosition {
@@ -91,6 +81,7 @@ function getFirstIncompletePosition(executionPlan: ExecutionStage[], taskProgres
 }
 
 export function MobileBlueprintFocus({
+  selectedTaskId,
   businessId,
   executionPlan,
   phases,
@@ -102,14 +93,18 @@ export function MobileBlueprintFocus({
   onTaskOutputGenerated,
   hasProAccess
 }: MobileBlueprintFocusProps) {
-  const [view, setView] = useState<MobileView>("focus");
-  const [activeTask, setActiveTask] = useState<TaskPosition>(() => getFirstIncompletePosition(executionPlan, taskProgress));
+  const [view, setView] = useState<MobileView>(selectedTaskId ? "focus" : "checklist");
+  const [activeTask, setActiveTask] = useState<TaskPosition>(() => {
+    const stageIndex = executionPlan.findIndex((stage) => stage.checklist.some((item) => item.id === selectedTaskId));
+    return stageIndex < 0 ? getFirstIncompletePosition(executionPlan, taskProgress) : {
+      stageIndex, taskIndex: executionPlan[stageIndex].checklist.findIndex((item) => item.id === selectedTaskId)
+    };
+  });
   const [expandedStageIndex, setExpandedStageIndex] = useState(activeTask.stageIndex);
   const [rewardCopy, setRewardCopy] = useState<string | null>(null);
   const [isAnimatingComplete, setIsAnimatingComplete] = useState(false);
   const [celebration, setCelebration] = useState<CelebrationState | null>(null);
   const [completedOpen, setCompletedOpen] = useState(false);
-  const [rewardNonce, setRewardNonce] = useState(0);
   const [milestoneToast, setMilestoneToast] = useState<{ title: string; description: string } | null>(null);
   const timeoutRefs = useRef<number[]>([]);
   const { milestones, setMilestoneAchieved } = useBlueprintMilestones(businessId);
@@ -119,8 +114,6 @@ export function MobileBlueprintFocus({
   }
 
   const checklistStats = getChecklistCompletion(taskProgress);
-  const nextAction = getNextActionSuggestion(executionPlan, taskProgress);
-  const anchorStage = getBlueprintAnchorStage(taskProgress, taskOutputMap);
   const stageStatuses = useMemo(
     () =>
       executionPlan.map((stage, stageIndex) => ({
@@ -144,6 +137,8 @@ export function MobileBlueprintFocus({
     return null;
   }
 
+  const previousTask = activeStage.checklist[activeTask.taskIndex - 1] ?? executionPlan[activeTask.stageIndex - 1]?.checklist.slice(-1)[0];
+  const followingTask = activeStage.checklist[activeTask.taskIndex + 1] ?? executionPlan[activeTask.stageIndex + 1]?.checklist[0];
   const activeTaskComplete = activeStageTasks[activeTask.taskIndex] ?? false;
   const activeTaskHasOutput = Boolean(taskOutputMap[activeTaskItem.id]);
   const guidedAction = getBlueprintGuidedAction(activeTaskHasOutput, activeTaskComplete);
@@ -167,7 +162,7 @@ export function MobileBlueprintFocus({
   );
 
   useEffect(() => {
-    if (isAnimatingComplete || celebration) {
+    if (selectedTaskId || isAnimatingComplete || celebration) {
       return;
     }
 
@@ -215,7 +210,6 @@ export function MobileBlueprintFocus({
     (executionStageWeekMap[stageIndex] ?? []).forEach((week) => onToggleWeek(week - 1, false));
     setCelebration(null);
     setRewardCopy("Task reopened");
-    setRewardNonce((previous) => previous + 1);
     setFocusedTask({ stageIndex, taskIndex });
     queueTimeout(() => setRewardCopy(null), 1400);
   }
@@ -259,7 +253,6 @@ export function MobileBlueprintFocus({
     ] as const;
 
     setRewardCopy(stepRewardCopy[Math.max(rewardIndex, 0)]);
-    setRewardNonce((previous) => previous + 1);
     setIsAnimatingComplete(true);
     onToggleTask(activeTask.stageIndex, activeTask.taskIndex, true);
 
@@ -337,131 +330,45 @@ export function MobileBlueprintFocus({
   return (
     <>
       <div className="grid w-full max-w-full gap-4 overflow-x-hidden lg:hidden">
-        <div className="sticky top-3 z-20 grid gap-3">
-          <div className="w-full max-w-full overflow-hidden rounded-[26px] border border-white/10 bg-panel-gradient px-4 py-4 shadow-card backdrop-blur">
-            <div className="flex w-full max-w-full flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0 max-w-full">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accentSecondary">Focused mode</p>
-                <h2 className="mt-2 break-words text-lg font-semibold text-white">{activeStage.title}</h2>
-                <p className="mt-1 break-words text-xs uppercase tracking-[0.16em] text-muted">
-                  Task {activeTask.taskIndex + 1} of {stageTaskTotal}
-                </p>
-              </div>
-              <div className="w-full max-w-full rounded-2xl border border-white/10 bg-black/20 px-3 py-2 text-left sm:w-auto sm:text-right">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">Overall</p>
-                <p className="mt-1 text-lg font-semibold text-white">{checklistStats.percentage}%</p>
-              </div>
-            </div>
-
-            <div className="mt-4 space-y-3">
-              <div>
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
-                  <span>Blueprint progress</span>
-                  <span>
-                    {checklistStats.completed}/{checklistStats.total}
-                  </span>
-                </div>
-                <div className="h-2 overflow-hidden rounded-full bg-slate-950">
-                  <div
-                    key={rewardNonce}
-                    className={`h-full rounded-full bg-gradient-to-r from-accent via-white/90 to-accentSecondary transition-all duration-700 ${
-                      rewardCopy ? "animate-blueprint-progress-pulse-strong" : ""
-                    }`}
-                    style={{ width: `${checklistStats.percentage}%` }}
-                  />
-                </div>
-              </div>
-
-              {nextAction ? (
-                <div className="w-full max-w-full rounded-2xl border border-white/10 bg-black/20 px-3 py-3">
-                  <div className="flex w-full max-w-full flex-wrap items-center justify-between gap-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accentSecondary">Next action queued</p>
-                    <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{nextAction.effortLabel}</span>
-                  </div>
-                  <p className="mt-2 break-words text-sm font-semibold text-white">{nextAction.title}</p>
-                  <p className="mt-1 break-words text-sm leading-6 text-slate-300">{nextAction.description}</p>
-                </div>
-              ) : null}
-
-              <div className="grid w-full max-w-full grid-cols-1 gap-2 sm:grid-cols-3">
-                {(["focus", "checklist", "full"] as const).map((mode) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    onClick={() => setView(mode)}
-                    className={`rounded-2xl border px-3 py-2 text-xs font-semibold uppercase tracking-[0.14em] transition ${
-                      view === mode
-                        ? "border-accent/50 bg-accent/10 text-white"
-                        : "border-white/10 bg-white/5 text-slate-300"
-                    }`}
-                  >
-                    {mode === "focus" ? "Focus" : mode === "checklist" ? "Checklist" : "Full view"}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {rewardCopy ? (
-              <div
-                key={`${rewardCopy}-${rewardNonce}`}
-                className="mt-3 rounded-2xl border border-accent/30 bg-accent/10 px-3 py-3 text-sm text-white animate-blueprint-toast-in"
-              >
-                <p className="font-semibold">{rewardCopy}</p>
-                <p className="mt-1 text-xs uppercase tracking-[0.16em] text-slate-200">Momentum building</p>
-              </div>
-            ) : null}
-
-            {milestoneToast ? (
-              <div className="mt-3 rounded-2xl border border-white/10 bg-white/5 px-3 py-3 text-sm text-white animate-blueprint-toast-in">
-                <p className="font-semibold">{milestoneToast.title}</p>
-                <p className="mt-1 text-sm leading-6 text-slate-200">{milestoneToast.description}</p>
-              </div>
-            ) : null}
-          </div>
+        <div className="sla-mobile-roadmap-toolbar">
+          <div className="sla-tabs" aria-label="Roadmap views">{(["checklist", "focus", "full"] as const).map((mode) =>
+            <button type="button" key={mode} aria-pressed={view === mode} onClick={() => setView(mode)}>{mode === "focus" ? "Focused task" : mode === "checklist" ? "Roadmap" : "Full view"}</button>
+          )}</div>
+          {rewardCopy && <p className="sla-notice" role="status">{rewardCopy}</p>}
+          {milestoneToast && <div className="sla-notice" role="status"><strong>{milestoneToast.title}</strong><p>{milestoneToast.description}</p></div>}
         </div>
 
         {view === "focus" && (
+          <div className="grid gap-3">
+          <Action href="/blueprint#roadmap" variant="quiet" icon={false}>← Back to roadmap</Action>
           <div
             key={`${activeTask.stageIndex}-${activeTask.taskIndex}`}
             className={`relative w-full max-w-full overflow-hidden rounded-[30px] border border-white/10 bg-panel-gradient p-5 shadow-card ${
-              isAnimatingComplete ? "animate-blueprint-task-complete-strong" : "animate-blueprint-task-in-strong"
+              isAnimatingComplete ? "" : "animate-fade-up"
             }`}
           >
-            {isAnimatingComplete ? (
-              <div className="pointer-events-none absolute inset-0 overflow-hidden">
-                <div className="absolute left-1/2 top-1/2 h-36 w-36 -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-400/20 blur-3xl animate-blueprint-check-glow-strong" />
-                <div className="absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/20 bg-white/5 animate-blueprint-success-ring" />
-                {sparkleOffsets.map((sparkle, index) => (
-                  <span
-                    key={`${sparkle.top}-${sparkle.left}-${rewardNonce}`}
-                    className="absolute h-2 w-2 rounded-full bg-white/90 animate-blueprint-task-sparkle"
-                    style={{ top: sparkle.top, left: sparkle.left, animationDelay: `${index * 50}ms` }}
-                  />
-                ))}
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="relative flex h-16 w-16 items-center justify-center rounded-full border border-emerald-300/40 bg-emerald-500/20 text-2xl text-emerald-100 animate-blueprint-check-pop-strong">
-                    ✓
-                  </div>
-                </div>
-              </div>
-            ) : null}
-
-            <div className={isAnimatingComplete ? "opacity-10 transition-opacity duration-300" : "transition-opacity"}>
+            <div>
               <div className="flex w-full max-w-full flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 max-w-full">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accentSecondary">Current step</p>
+                  <p className="sla-eyebrow">{activeStage.title} · Task {activeTask.taskIndex + 1} of {stageTaskTotal}</p>
                   <h3 className="mt-2 break-words text-xl font-semibold text-white">{activeTaskItem.title}</h3>
                 </div>
-                <div className="w-full max-w-full rounded-2xl border border-white/10 bg-black/20 px-3 py-2 text-left sm:w-auto sm:text-right">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">Week progress</p>
-                  <p className="mt-1 text-sm font-semibold text-white">
-                    {stageCompletedCount}/{stageTaskTotal}
-                  </p>
-                </div>
+                <p className="sla-task-meta">{stageCompletedCount}/{stageTaskTotal} tasks complete</p>
               </div>
 
+              <div className="sla-shortcuts">
+                {previousTask && <Action href={taskHref(previousTask.id)} variant="quiet" icon={false}>Previous task</Action>}
+                {followingTask && <Action href={taskHref(followingTask.id)} variant="quiet">Next task</Action>}
+              </div>
               <p className="mt-4 break-words text-sm leading-6 text-slate-100">{activeTaskItem.instruction}</p>
 
+              <button type="button" className="sla-button sla-button--primary sla-mobile-complete" onClick={handleCompleteTask} disabled={activeTaskComplete || isAnimatingComplete}>
+                <Icon name="check" size={17} />{activeTaskComplete ? "Completed" : "Mark complete"}
+              </button>
+              <div className="sla-task-education">
+                {activeTaskItem.instructions.length > 0 && <section><h3>What to do</h3><ol>{activeTaskItem.instructions.map((step, index) => <li key={index}>{step}</li>)}</ol></section>}
+                <section><h3>Done looks like</h3><p>{activeTaskItem.doneDefinition}</p></section>
+              </div>
               <div className="mt-4">
                 <BlueprintTaskSupportPanel
                   item={activeTaskItem}
@@ -475,21 +382,6 @@ export function MobileBlueprintFocus({
               </div>
 
               <div className="mt-5 grid gap-3">
-                <div className="grid gap-2">
-                  {guidedAction === "mark_complete" ? (
-                    <p className="text-center text-[11px] font-semibold uppercase tracking-[0.16em] text-accentSecondary">Next step</p>
-                  ) : null}
-                  <button
-                    type="button"
-                    onClick={handleCompleteTask}
-                    disabled={activeTaskComplete || isAnimatingComplete}
-                    className={`inline-flex w-full max-w-full items-center justify-center rounded-[22px] border border-emerald-400/30 bg-emerald-500/15 px-4 py-3 text-sm font-semibold text-white transition hover:border-emerald-300/50 hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-60 ${
-                      guidedAction === "mark_complete" ? "glow-next" : ""
-                    }`}
-                  >
-                    {activeTaskComplete ? "Completed" : "Mark Complete"}
-                  </button>
-                </div>
                 <div className="grid w-full max-w-full grid-cols-1 gap-3 sm:grid-cols-2">
                   <button
                     type="button"
@@ -590,115 +482,37 @@ export function MobileBlueprintFocus({
               ) : null}
             </div>
           </div>
+          </div>
         )}
 
         {view === "checklist" && (
-          <div className="grid gap-3">
+          <div className="sla-mobile-stages">
             {stageStatuses.map(({ stage, stageIndex, status }) => {
               const stageTasks = taskProgress[stageIndex] ?? [];
               const completedCount = stageTasks.filter(Boolean).length;
               const isExpanded = expandedStageIndex === stageIndex;
-              const stageStatusClasses: Record<ExecutionStageStatus, string> = {
-                not_started: "border-white/10 bg-white/5",
-                in_progress: "border-accent/30 bg-accent/10",
-                completed: "border-emerald-400/30 bg-emerald-500/10"
-              };
-
-              return (
-                <div key={stage.title} className={`w-full max-w-full overflow-hidden rounded-[24px] border ${stageStatusClasses[status]}`}>
-                  <button
-                    type="button"
-                    onClick={() => setExpandedStageIndex(isExpanded ? -1 : stageIndex)}
-                    className="flex w-full max-w-full flex-wrap items-center justify-between gap-3 px-4 py-4 text-left"
-                  >
-                    <div className="min-w-0 max-w-full">
-                      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accentSecondary">{stage.title}</p>
-                      <p className="mt-1 break-words text-sm text-slate-100">{stage.rule}</p>
-                    </div>
-                    <div className="w-full max-w-full text-left sm:w-auto sm:text-right">
-                      <p className="text-sm font-semibold text-white">
-                        {completedCount}/{stage.checklist.length}
-                      </p>
-                      <p className="mt-1 text-[11px] uppercase tracking-[0.16em] text-muted">
-                        {status === "completed" ? "Completed" : status === "in_progress" ? "In progress" : "Open"}
-                      </p>
-                    </div>
-                  </button>
-
-                  {isExpanded ? (
-                    <div className="border-t border-white/10 px-4 py-4 animate-blueprint-task-in">
-                      <div className="grid gap-3">
-                        {stage.checklist.map((item, taskIndex) => {
-                          const checked = stageTasks[taskIndex] ?? false;
-
-                          return (
-                            <div
-                              key={item.id}
-                              className={`w-full max-w-full overflow-hidden rounded-[20px] border px-4 py-3 transition ${
-                                checked
-                                  ? "border-emerald-400/30 bg-emerald-500/10"
-                                  : activeTask.stageIndex === stageIndex && activeTask.taskIndex === taskIndex
-                                    ? "border-accent/40 bg-accent/10"
-                                    : "border-white/10 bg-black/20"
-                              }`}
-                            >
-                              <button
-                                type="button"
-                                onClick={() => setFocusedTask({ stageIndex, taskIndex })}
-                                className="flex w-full max-w-full items-start gap-3 text-left"
-                              >
-                                <span
-                                  className={`mt-0.5 flex h-5 w-5 items-center justify-center rounded-full border text-[11px] font-semibold ${
-                                    checked
-                                      ? "border-emerald-300/40 bg-emerald-500/20 text-emerald-100"
-                                      : "border-white/20 bg-slate-950 text-slate-200"
-                                  }`}
-                                >
-                                  {checked ? "✓" : taskIndex + 1}
-                                </span>
-                                <div className="min-w-0 flex-1">
-                                  <p className="break-words text-sm font-semibold text-white">{item.title}</p>
-                                  <p className="mt-1 break-words text-sm leading-6 text-slate-300">{item.instructions[0]}</p>
-                                </div>
-                              </button>
-
-                              {checked ? (
-                                <button
-                                  type="button"
-                                  onClick={() => handleReopenTask(stageIndex, taskIndex)}
-                                  className="mt-3 inline-flex rounded-[16px] border border-white/10 bg-white/5 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-white"
-                                >
-                                  Mark Incomplete
-                                </button>
-                              ) : null}
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                      <div className="mt-4 grid w-full max-w-full grid-cols-1 gap-3 sm:grid-cols-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setView("focus");
-                            setExpandedStageIndex(stageIndex);
-                          }}
-                          className="w-full max-w-full rounded-[20px] border border-white/10 bg-black/20 px-4 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-slate-200"
-                        >
-                          Back to focus
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setView("full")}
-                          className="w-full max-w-full rounded-[20px] border border-white/10 bg-black/20 px-4 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-slate-200"
-                        >
-                          Full blueprint
-                        </button>
-                      </div>
-                    </div>
-                  ) : null}
-                </div>
-              );
+              return <section key={stage.title} className="sla-stage">
+                <button className="sla-mobile-stage-heading" type="button" aria-expanded={isExpanded} onClick={() => setExpandedStageIndex(isExpanded ? -1 : stageIndex)}>
+                  <span className="sla-phase-icon">{status === "completed" ? <Icon name="check" size={15} /> : stageIndex + 1}</span>
+                  <span className="sla-stage-label"><strong>{stage.title}</strong><small>{completedCount}/{stage.checklist.length} tasks complete</small></span>
+                  <Icon name="chevron" size={15} />
+                </button>
+                {isExpanded && <div className="sla-stage-body">
+                  <p className="sla-muted">{stage.rule}</p>
+                  <ProgressBar value={stage.checklist.length ? Math.round(completedCount / stage.checklist.length * 100) : 0} />
+                  <ul>{stage.checklist.map((item, taskIndex) => {
+                    const checked = Boolean(stageTasks[taskIndex]);
+                    const current = activeTask.stageIndex === stageIndex && activeTask.taskIndex === taskIndex;
+                    return <li key={item.id} data-current={current} data-done={checked}>
+                      <button type="button" className="sla-mobile-task-row" onClick={() => setFocusedTask({ stageIndex, taskIndex })}>
+                        <span className="sla-phase-icon">{checked ? <Icon name="check" size={15} /> : taskIndex + 1}</span>
+                        <span><strong>{item.title}</strong><small>{checked ? "Complete" : current ? "Up next" : "To do"}</small></span><Icon name="chevron" size={15} />
+                      </button>
+                      {checked && <button type="button" className="sla-mobile-reopen" onClick={() => handleReopenTask(stageIndex, taskIndex)}>Reopen</button>}
+                    </li>;
+                  })}</ul>
+                </div>}
+              </section>;
             })}
           </div>
         )}
@@ -727,8 +541,6 @@ export function MobileBlueprintFocus({
                 taskProgress={taskProgress[stageIndex] ?? []}
                 status={status}
                 milestoneText={milestoneTemplate[Math.min(stageIndex, milestoneTemplate.length - 1)]}
-                hasAiAccess={hasProAccess}
-                onTaskOutputGenerated={onTaskOutputGenerated}
                 onToggleTask={onToggleTask}
               />
             ))}
@@ -742,7 +554,7 @@ export function MobileBlueprintFocus({
 
       <BlueprintCelebrationOverlay
         open={Boolean(celebration)}
-        variant={celebration?.variant ?? "week"}
+        onDismiss={() => dismissCelebration("checklist")}
         eyebrow={celebration?.eyebrow ?? ""}
         title={celebration?.title ?? ""}
         message={celebration?.message ?? ""}

@@ -231,7 +231,7 @@ export function buildNextBestStep(
   };
 }
 
-export function buildAnchorBridge(mode: CoachMode, userMessage: string, response: CoachResponse) {
+export function buildOperationsNote(mode: CoachMode, userMessage: string, response: CoachResponse) {
   const combinedText = `${userMessage} ${response.text || ""}`.toLowerCase();
   const complexitySignals = [
     "too many leads",
@@ -262,14 +262,7 @@ export function buildAnchorBridge(mode: CoachMode, userMessage: string, response
     return undefined;
   }
 
-  if (
-    ["anchor systems", "anchor"].some((signal) => combinedText.includes(signal)) ||
-    ["crm", "automation", "pipeline", "response time", "lead volume"].some((signal) =>
-      combinedText.includes(signal)
-    )
-  ) {
-    return "Once this starts happening consistently, this part usually becomes harder to manage manually. That is usually the point where a dedicated operating system or a later Anchor Systems setup starts to make sense.";
-  }
+
 
   return "Once this starts happening consistently, this part usually becomes harder to manage manually. At that point, it is worth turning it into a real system instead of relying on memory and manual follow-up.";
 }

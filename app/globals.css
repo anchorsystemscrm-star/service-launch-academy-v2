@@ -4,36 +4,49 @@
 
 :root {
   color-scheme: dark;
-  --background: #070d17;
-  --panel: #111b2d;
-  --panel-2: #16233a;
-  --accent: #53b4ff;
-  --accent-secondary: #3ad4a6;
-  --muted: #9fb0ce;
-  --border: #2a3a58;
+  --background-rgb: 8 15 28;
+  --background: rgb(var(--background-rgb));
+  --sidebar: #0b1423;
+  --panel-rgb: 16 28 45;
+  --panel: rgb(var(--panel-rgb));
+  --panel-2-rgb: 21 35 56;
+  --panel-2: rgb(var(--panel-2-rgb));
+  --hover: #1a2b40;
+  --accent-rgb: 20 184 166;
+  --accent: rgb(var(--accent-rgb));
+  --accent-secondary-rgb: 45 212 191;
+  --accent-secondary: rgb(var(--accent-secondary-rgb));
+  --primary: #0d9488;
+  --primary-hover: #0f766e;
+  --text: #f1f5f9;
+  --muted-rgb: 148 163 184;
+  --muted: rgb(var(--muted-rgb));
+  --quiet: #8293aa;
+  --border-rgb: 34 50 71;
+  --border: rgb(var(--border-rgb));
+  --success: #22c55e;
+  --warning-rgb: 245 158 11;
+  --warning: rgb(var(--warning-rgb));
+  --error-rgb: 239 68 68;
+  --error: rgb(var(--error-rgb));
+  --info: #38bdf8;
+  --tint: color-mix(in srgb, var(--accent) 12%, transparent);
+  --radius: 14px;
+  --sidebar-width: 236px;
+  --header-height: 60px;
+  --mobile-nav: 62px;
+  --ease: 180ms ease;
 }
 
-* {
-  box-sizing: border-box;
-}
-
-html,
-body {
-  min-height: 100%;
-  width: 100%;
-  max-width: 100vw;
-  overflow-x: hidden;
-}
-
+html { scroll-padding-top: 76px; }
 body {
   margin: 0;
-  font-family: "Avenir Next", "Segoe UI", "Helvetica Neue", "Noto Sans", sans-serif;
-  letter-spacing: 0.01em;
-  color: #e8eefb;
-  background-image: radial-gradient(circle at 0% 0%, rgba(18, 37, 68, 0.95) 0%, transparent 45%),
-    radial-gradient(circle at 100% 0%, rgba(18, 48, 58, 0.85) 0%, transparent 40%),
-    linear-gradient(170deg, #050b14 0%, #081121 55%, #070d17 100%);
-  background-attachment: fixed;
+  min-height: 100dvh;
+  font-family: Inter, Geist, "Segoe UI", system-ui, sans-serif;
+  color: var(--text);
+  background: var(--background);
+  font-size: 15px;
+  line-height: 1.5;
 }
 
 a {
@@ -268,22 +281,6 @@ canvas {
 .compare-plans-cta:hover {
   border-color: rgba(83, 180, 255, 0.5);
   background: rgba(83, 180, 255, 0.14);
-}
-
-.anchor-inline-glow {
-  animation: upgrade-glow-pulse 3.8s ease-in-out infinite;
-  box-shadow: 0 14px 32px rgba(7, 13, 23, 0.2);
-}
-
-.anchor-inline-cta {
-  border: 1px solid rgba(83, 180, 255, 0.3);
-  background: rgba(83, 180, 255, 0.12);
-  box-shadow: 0 0 0 rgba(83, 180, 255, 0), 0 10px 24px rgba(7, 13, 23, 0.16);
-}
-
-.anchor-inline-cta:hover {
-  border-color: rgba(83, 180, 255, 0.52);
-  background: rgba(83, 180, 255, 0.16);
 }
 
 @keyframes blueprint-toast-in {

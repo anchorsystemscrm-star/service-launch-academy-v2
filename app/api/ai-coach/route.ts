@@ -1,8 +1,12 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import OpenAI from "openai";
 
+import { verifyServerIdentity } from "@/lib/auth/serverIdentity";
+import { CoachRequestError, parseCoachRequest } from "@/lib/ai/coachRequest";
+import { reserveCoachUsage } from "@/lib/ai/coachUsage";
+
 import {
-  buildAnchorBridge,
+  buildOperationsNote,
   buildCoachActions,
   buildCoachTitle,
   buildNextBestStep,
@@ -20,7 +24,6 @@ import {
   CoachContext,
   CoachConversationMessageInput,
   CoachMode,
-  CoachRequest,
   CoachResponse
 } from "@/lib/ai/coachTypes";
 import { businesses } from "@/data/businesses";
@@ -28,16 +31,17 @@ import {
   canUseCoachMode,
   getRequiredTierForCoachMode,
   getUpgradeMessage,
-  normalizeSubscriptionTier,
   tierLabels
 } from "@/utils/access";
+
+export const maxDuration = 90;
 
 function createOpenAIClient() {
   if (!process.env.OPENAI_API_KEY) {
     throw new Error("OPENAI_API_KEY is missing.");
   }
 
-  return new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+  return new OpenAI({ apiKey: process.env.OPENAI_API_KEY, maxRetries: 0, timeout: 25000, logLevel: "off" });
 }
 
 function getBusinessContext(context?: CoachContext) {
@@ -67,11 +71,13 @@ async function generateStructuredModeResponse(
 
   const response = await openai.responses.create({
     model: getCoachTextModel(mode, context?.accessTier ?? "pro"),
-    instructions: [buildCoachSystemPrompt(mode), contextBlock].filter(Boolean).join("\n\n"),
-    input: buildConversationTranscript(
-      recentMessages?.slice(-COACH_RECENT_MESSAGE_LIMIT) ?? [],
-      message
-    ),
+    instructions: buildCoachSystemPrompt(mode),
+    input: [
+      contextBlock,
+      buildConversationTranscript(recentMessages?.slice(-COACH_RECENT_MESSAGE_LIMIT) ?? [], message)
+    ].filter(Boolean).join("\n\n"),
+    max_output_tokens: 2500,
+    store: false,
     text: {
       verbosity: "medium",
       format
@@ -108,11 +114,13 @@ async function generateGeneralModeResponse(
 
   const response = await openai.responses.create({
     model: getCoachTextModel(mode, context?.accessTier ?? "pro"),
-    instructions: [buildCoachSystemPrompt(mode), contextBlock].filter(Boolean).join("\n\n"),
-    input: buildConversationTranscript(
-      recentMessages?.slice(-COACH_RECENT_MESSAGE_LIMIT) ?? [],
-      message
-    ),
+    instructions: buildCoachSystemPrompt(mode),
+    input: [
+      contextBlock,
+      buildConversationTranscript(recentMessages?.slice(-COACH_RECENT_MESSAGE_LIMIT) ?? [], message)
+    ].filter(Boolean).join("\n\n"),
+    max_output_tokens: 2500,
+    store: false,
     text: {
       verbosity: "medium"
     }
@@ -125,17 +133,17 @@ async function generateGeneralModeResponse(
   };
 }
 
-export async function POST(req: NextRequest) {
+export async function POST(req: Request) {
   try {
-    const body = (await req.json()) as Partial<CoachRequest>;
-    const message = body.message?.trim();
-
-    if (!message) {
-      return NextResponse.json({ error: "Missing message." }, { status: 400 });
+    const identity = await verifyServerIdentity(req);
+    if (!identity) {
+      return NextResponse.json({ error: "Sign in again to use AI Coach." }, { status: 401 });
     }
 
-    const context = getBusinessContext(body.context);
-    const accessTier = normalizeSubscriptionTier(context.accessTier ?? "preview");
+    const body = await parseCoachRequest(req);
+    const { message } = body;
+    const accessTier = identity.tier;
+    const context = { ...getBusinessContext(body.context), accessTier };
     const mode = detectCoachMode(message, body.requestedMode);
     const requiredTier = getRequiredTierForCoachMode(mode);
 
@@ -151,6 +159,19 @@ export async function POST(req: NextRequest) {
     }
 
     const openai = createOpenAIClient();
+    const reservation = await reserveCoachUsage(identity.userId, accessTier, mode);
+    if (reservation !== "allowed") {
+      const error =
+        reservation === "rate_limited"
+          ? "You’re sending requests too quickly. Try again shortly."
+          : reservation === "account_limit"
+            ? "Your daily AI Coach allowance has been reached."
+            : "AI Coach has reached its daily capacity.";
+      return NextResponse.json(
+        { error, code: reservation },
+        { status: 429, headers: reservation === "rate_limited" ? { "Retry-After": "60" } : undefined }
+      );
+    }
     const summary = body.conversation?.summary;
     const recentMessages = body.conversation?.recentMessages ?? [];
     const previousBuildStage = getBuildStageFromSummary(summary);
@@ -203,7 +224,7 @@ export async function POST(req: NextRequest) {
     const actions = buildCoachActions(mode, context, response, buildStage);
     const primaryAction = actions[0];
     const { nextStep, secondaryNextSteps } = buildNextBestStep(mode, context, response, buildStage);
-    const anchorBridge = buildAnchorBridge(mode, message, response);
+    const anchorBridge = buildOperationsNote(mode, message, response);
     const suggestions = response.mode === "image" ? response.image?.refinements ?? [] : actions.map((action) => action.label);
     const enhancedResponse: CoachResponse = {
       ...response,
@@ -218,16 +239,17 @@ export async function POST(req: NextRequest) {
 
     const updatedSummary = updateCoachSummary(summary, context, mode, message, enhancedResponse);
 
-    return NextResponse.json({
-      ...enhancedResponse,
-      updatedSummary,
-    });
+    return NextResponse.json(
+      { ...enhancedResponse, updatedSummary },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch (error) {
-    console.error("AI coach route error:", error);
+    if (error instanceof CoachRequestError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
 
-    const errorMessage =
-      error instanceof Error ? error.message : "Unknown AI request error.";
-
-    return NextResponse.json({ error: errorMessage }, { status: 500 });
+    // Provider errors can contain request content or credential details.
+    console.error("AI Coach request failed");
+    return NextResponse.json({ error: "AI Coach is temporarily unavailable. Try again later." }, { status: 503 });
   }
 }

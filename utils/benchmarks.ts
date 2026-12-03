@@ -49,13 +49,7 @@ export interface WorkspaceRecommendation {
   href?: string;
 }
 
-export interface BlueprintAnchorCta {
-  body: string;
-  ctaLabel: string;
-}
-
 export type BlueprintGuidedAction = "generate_ai" | "mark_complete" | "next_step";
-export type BlueprintAnchorStage = 0 | 1 | 2 | 3 | 4;
 
 export const weekGroups: WeekGroup[] = [
   { title: "Weeks 1-2: Foundation", weeks: [1, 2] },
@@ -260,91 +254,6 @@ export function getBlueprintGuidedAction(hasOutput: boolean, completed: boolean)
 function getCurrentIncompleteStageIndex(taskProgress: boolean[][]) {
   const firstIncompleteIndex = taskProgress.findIndex((stageTasks) => stageTasks.some((taskDone) => !taskDone));
   return firstIncompleteIndex >= 0 ? firstIncompleteIndex : Math.max(taskProgress.length - 1, 0);
-}
-
-export function getBlueprintBuildStage(taskProgress: boolean[][]): BlueprintAnchorStage {
-  const currentStageIndex = getCurrentIncompleteStageIndex(taskProgress);
-
-  if (currentStageIndex <= 0) {
-    return 0;
-  }
-
-  if (currentStageIndex <= 1) {
-    return 1;
-  }
-
-  if (currentStageIndex <= 3) {
-    return 2;
-  }
-
-  if (currentStageIndex <= 4) {
-    return 3;
-  }
-
-  return 4;
-}
-
-export function getBlueprintAnchorStage(
-  taskProgress: boolean[][],
-  taskOutputMap: Record<string, boolean>
-): BlueprintAnchorStage {
-  const buildStage = getBlueprintBuildStage(taskProgress);
-  const completedTasks = getChecklistCompletion(taskProgress).completed;
-  const userActivity = Object.values(taskOutputMap).filter(Boolean).length;
-  let anchorStage = buildStage;
-
-  if (completedTasks >= 14 || userActivity >= 5) {
-    anchorStage = (Math.max(anchorStage, 3) as BlueprintAnchorStage);
-  }
-
-  if (completedTasks >= 18 || userActivity >= 7) {
-    anchorStage = (Math.max(anchorStage, 4) as BlueprintAnchorStage);
-  }
-
-  return Math.min(anchorStage, 4) as BlueprintAnchorStage;
-}
-
-export function getBlueprintOperationalNote(anchorStage: BlueprintAnchorStage): string | null {
-  switch (anchorStage) {
-    case 2:
-      return "Once you are juggling multiple leads, quotes, or follow-ups, missed details usually come from inconsistent tracking.";
-    case 3:
-      return "This becomes harder to manage manually once volume increases.";
-    default:
-      return null;
-  }
-}
-
-export function getBlueprintAnchorCta(item: ExecutionChecklistItem): BlueprintAnchorCta | null {
-  switch (item.title) {
-    case "Install the response standard":
-      return {
-        body: "At this stage, most operators start missing calls or forgetting the next reply. Anchor Systems installs the lead intake, missed-call text-back, and response workflow so every opportunity stays visible.",
-        ctaLabel: "See How Anchor Handles This"
-      };
-    case "Track quality, not just activity":
-      return {
-        body: "Once lead volume picks up, spreadsheets stop giving a clean picture of who was quoted, who went cold, and what needs the next touch. Anchor Systems turns this into a live pipeline instead of a memory problem.",
-        ctaLabel: "Turn This Into a Real System"
-      };
-    case "Run same-day quotes":
-      return {
-        body: "When quotes need to move fast, operators usually lose time between intake, follow-up, and booking. Anchor Systems keeps the quote path, reminders, and next action moving in one system.",
-        ctaLabel: "Run This Automatically in Anchor"
-      };
-    case "Install quote and review follow-up":
-      return {
-        body: "At this stage, open quotes and review asks usually start slipping. Anchor Systems runs the follow-up, booking reminders, and review requests automatically so the workflow does not depend on memory.",
-        ctaLabel: "Launch This in Anchor Systems"
-      };
-    case "Automate the obvious reminders":
-      return {
-        body: "Once reminders, confirmations, and follow-up need to fire consistently, this is where manual admin starts breaking. Anchor Systems handles the scheduling, reminder, and follow-up layer automatically.",
-        ctaLabel: "Run This Automatically in Anchor"
-      };
-    default:
-      return null;
-  }
 }
 
 export function getMilestoneState(progress: boolean[], taskProgress: boolean[][]) {
@@ -623,18 +532,6 @@ export function getDashboardAIRecommendations(panel: BusinessPanelData, kpis: KP
   }
 
   return recommendations.slice(0, 3);
-}
-
-export function shouldShowAnchorSystemsCard(panel: BusinessPanelData, kpis: KPIData) {
-  const definedCoreSystem =
-    hasValue(panel.starterOffer) &&
-    hasValue(panel.priceFloor) &&
-    hasValue(panel.leadSourcePlan) &&
-    (hasValue(panel.salesProcessNotes) || hasValue(panel.followUpNotes));
-
-  const liveActivity = kpis.leads + kpis.quotes + kpis.jobs + kpis.completed > 0 || Number(kpis.revenue) > 0;
-
-  return definedCoreSystem || liveActivity;
 }
 
 export function getCoachResponse(message: string, business: Business, progress: boolean[]): string {

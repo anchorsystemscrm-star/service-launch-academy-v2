@@ -14,8 +14,8 @@ export function WorkspaceSelectionEmptyState({
   eyebrow,
   title,
   description,
-  ctaLabel = "Choose a business from Dashboard",
-  ctaHref = "/dashboard"
+  ctaLabel = "Explore business library",
+  ctaHref = "/dashboard#business-catalog"
 }: WorkspaceSelectionEmptyStateProps) {
   return (
     <div className="mx-auto w-full max-w-4xl animate-fade-up">

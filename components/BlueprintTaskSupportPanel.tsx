@@ -2,9 +2,7 @@
 
 import Link from "next/link";
 
-import { AnchorInlineCta } from "@/components/AnchorInlineCta";
 import { ExecutionChecklistItem } from "@/types/business";
-import { getBlueprintAnchorCta } from "@/utils/benchmarks";
 
 interface BlueprintTaskSupportPanelProps {
   item: ExecutionChecklistItem;
@@ -26,7 +24,6 @@ export function BlueprintTaskSupportPanel({
   compact = false
 }: BlueprintTaskSupportPanelProps) {
   const ctaLabel = hasAiAccess ? "Generate with AI" : "Unlock AI Coach";
-  const anchorCta = getBlueprintAnchorCta(item);
 
   return (
     <div className={`grid w-full max-w-full ${compact ? "gap-2" : "gap-3"}`}>
@@ -74,7 +71,6 @@ export function BlueprintTaskSupportPanel({
         </div>
       ) : null}
 
-      {anchorCta ? <AnchorInlineCta body={anchorCta.body} ctaLabel={anchorCta.ctaLabel} compact={compact} /> : null}
 
       <details className="w-full max-w-full overflow-hidden rounded-[18px] border border-white/10 bg-black/20">
         <summary className="cursor-pointer list-none px-4 py-3">

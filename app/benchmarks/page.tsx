@@ -1,15 +1,15 @@
 "use client";
 
+import { Icon, PageHeading } from "@/components/Ui";
 import { KPIInputs } from "@/components/KPIInputs";
 import { LockedFeatureCard } from "@/components/LockedFeatureCard";
 import { WorkspaceSelectionEmptyState } from "@/components/WorkspaceSelectionEmptyState";
-import { SubscriptionTier } from "@/types/business";
-import { getCheckoutHref, getPricingHref, hasTierAccess, tierLabels } from "@/utils/access";
+import { getCheckoutHref, hasTierAccess } from "@/utils/access";
 import { defaultKpiData, getBusinessById, getTrackStatus, milestoneTemplate, buildBlueprint } from "@/utils/benchmarks";
 import { getCompletedWeeks } from "@/utils/benchmarks";
 import { useAccessProfile, useBlueprintProgress, useKpiState } from "@/utils/storage";
 
-function BenchmarksWorkspace({ businessId, tier }: { businessId: string; tier: SubscriptionTier }) {
+function BenchmarksWorkspace({ businessId }: { businessId: string }) {
   const business = getBusinessById(businessId);
 
   if (!business) {
@@ -22,79 +22,18 @@ function BenchmarksWorkspace({ businessId, tier }: { businessId: string; tier: S
   const trackStatus = getTrackStatus(business, progress, kpis);
   const currentPhase = buildBlueprint(business).find((phase) => phase.title === trackStatus.phaseTitle);
 
-  return (
-    <div className="mx-auto max-w-7xl animate-fade-up">
-      <section className="panel-surface p-6 sm:p-8">
-        <p className="text-sm font-semibold uppercase tracking-[0.18em] text-accent">Benchmarks</p>
-        <h1 className="mt-3 text-3xl font-semibold text-white sm:text-4xl">Weekly KPI dashboard</h1>
-        <p className="mt-4 max-w-3xl text-base leading-7 text-muted">
-          Track lead flow, quote speed, jobs won, revenue, and reviews against the current phase of your selected blueprint.
-        </p>
-      </section>
-
-      <section className="mt-6 panel-surface p-6 sm:p-8">
-        <div className="flex flex-col gap-2">
-          <p className="text-sm text-muted">Selected business: {business.name}</p>
-          <p className="text-sm text-slate-200">Current phase: {trackStatus.phaseTitle}</p>
-          <p className="text-sm text-slate-200">Access tier: {tierLabels[tier]}</p>
-          <p className="text-xs uppercase tracking-[0.18em] text-muted">Typical ranges; results vary.</p>
-        </div>
-
-        <div className="mt-6">
-          <KPIInputs value={kpis} onChange={setKpis} />
-        </div>
-
-        <div
-          className={`mt-6 rounded-[24px] border px-5 py-4 ${
-            trackStatus.onTrack ? "border-accentSecondary/40 bg-accentSecondary/10" : "border-warning/40 bg-warning/10"
-          }`}
-        >
-          <p className="text-lg font-semibold text-white">
-            {trackStatus.onTrack ? "You're on track." : "You're behind target."}
-          </p>
-          <p className="mt-2 text-sm leading-6 text-slate-100">{trackStatus.summary}</p>
-          {currentPhase && (
-            <ul className="mt-4 grid gap-2 pl-5 text-sm leading-6 text-slate-200">
-              {currentPhase.tasks.slice(0, 3).map((task) => (
-                <li key={task}>{task}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </section>
-
-      <section className="mt-6 panel-surface p-6 sm:p-8">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <h2 className="text-xl font-semibold text-white">Weekly timeline (Weeks 1-13)</h2>
-            <p className="mt-2 text-sm text-muted">Completed weeks are highlighted based on your progress tracker.</p>
-          </div>
-          <div className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-slate-200">
-            {completedWeeks}/13 complete
-          </div>
-        </div>
-
-        <div className="mt-6 grid gap-3 lg:grid-cols-2">
-          {milestoneTemplate.map((milestone, index) => {
-            const week = index + 1;
-            const done = week <= completedWeeks;
-
-            return (
-              <article
-                key={milestone}
-                className={`rounded-[20px] border p-4 ${
-                  done ? "border-accentSecondary/40 bg-accentSecondary/10" : "border-white/10 bg-white/5"
-                }`}
-              >
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted">Week {week}</p>
-                <p className="mt-2 text-sm leading-6 text-white">{milestone}</p>
-              </article>
-            );
-          })}
-        </div>
-      </section>
-    </div>
-  );
+  return <div className="sla-page-stack">
+    <PageHeading eyebrow="Operate" title="Benchmarks" description={`${business.name} · ${trackStatus.phaseTitle}`} />
+    <section className="sla-card sla-kpi-board">
+      <div className="sla-section-heading"><div><h2>Weekly KPI snapshot</h2><p className="sla-muted">Update the latest figures for your business.</p></div><span className={trackStatus.onTrack ? "sla-badge" : "sla-badge sla-badge--warning"}>{trackStatus.onTrack ? "On track" : "Below target"}</span></div>
+      <KPIInputs value={kpis} onChange={setKpis} />
+      <div className="sla-kpi-guidance"><Icon name="chart" size={19} /><div><strong>Phase targets</strong><p className="sla-muted">{trackStatus.summary}</p>{currentPhase && <details><summary>See suggested actions</summary><ul>{currentPhase.tasks.slice(0, 3).map((task) => <li key={task}>{task}</li>)}</ul></details>}</div></div>
+    </section>
+    <section className="sla-card sla-week-timeline">
+      <div className="sla-section-heading"><h2>Launch milestones</h2><span className="sla-badge">{completedWeeks}/13 complete</span></div>
+      <ol>{milestoneTemplate.map((milestone, index) => <li key={milestone} data-done={Boolean(progress[index])}><span className="sla-phase-icon">{progress[index] ? <Icon name="check" size={15} /> : index + 1}</span><span>{milestone}</span></li>)}</ol>
+    </section>
+  </div>;
 }
 
 export default function BenchmarksPage() {
@@ -130,5 +69,5 @@ export default function BenchmarksPage() {
     );
   }
 
-  return <BenchmarksWorkspace businessId={business.id} tier={profile.tier} />;
+  return <BenchmarksWorkspace key={business.id} businessId={business.id} />;
 }

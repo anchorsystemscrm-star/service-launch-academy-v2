@@ -337,6 +337,8 @@ export async function generateCoachImage(
       summary,
       refinement
     }),
+    max_output_tokens: 1800,
+    store: false,
     text: {
       verbosity: "medium",
       format: buildImagePromptSchema(assetType)
@@ -375,7 +377,7 @@ export async function generateCoachImage(
       output_format: "png",
       quality: "high",
       n: COACH_IMAGE_VARIATION_COUNT
-    });
+    }, { timeout: 55000 });
     const generatedImages = (imageResponse.data ?? []).slice(0, 1);
 
     return {
@@ -391,15 +393,11 @@ export async function generateCoachImage(
       },
       suggestions: parsed.suggestions
     };
-  } catch (error) {
-    const messageText =
-      error instanceof Error
-        ? error.message
-        : "Image generation is unavailable right now, but the design direction is ready.";
+  } catch {
 
     return {
       title: parsed.title,
-      text: `${parsed.supportingText}\n\nImage generation note: ${messageText}`,
+      text: `${parsed.supportingText}\n\nImage generation note: Image generation is temporarily unavailable.`,
       image: {
         prompt: finalPrompt,
         assetType: parsed.assetType,

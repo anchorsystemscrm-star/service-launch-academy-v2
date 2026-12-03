@@ -1,49 +1,12 @@
 import Link from "next/link";
-import Image from "next/image";
 
-interface BrandBlockProps {
-  href: string;
-  currentLabel?: string;
-  size?: "shell" | "compact";
-  className?: string;
-}
+import { Icon } from "./Ui";
 
-export function BrandBlock({
-  href,
-  currentLabel = "Workspace",
-  size = "shell",
-  className = ""
-}: BrandBlockProps) {
-  const isShell = size === "shell";
-
+export function BrandBlock({ href, className = "" }: { href: string; className?: string }) {
   return (
-    <Link href={href} className={className}>
-      <div className={`flex items-center gap-3 ${isShell ? "min-h-[60px]" : "min-h-[44px]"}`}>
-        <div className="relative shrink-0">
-          <Image
-            src="/anchor-logo.png"
-            alt="Anchor Systems logo"
-            width={isShell ? 44 : 32}
-            height={isShell ? 44 : 32}
-            className={`${isShell ? "h-11 w-11" : "h-8 w-8"} object-contain`}
-            priority
-          />
-        </div>
-
-        <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
-            Powered by Anchor Systems
-          </p>
-          <p className={`${isShell ? "text-sm" : "text-xs"} truncate font-semibold text-white`}>
-            Service Launch Academy
-          </p>
-          {isShell && (
-            <p className="mt-0.5 truncate text-xs text-slate-400">
-              {currentLabel}
-            </p>
-          )}
-        </div>
-      </div>
+    <Link href={href} className={`sla-brand ${className}`} aria-label="Service Launch Academy home">
+      <span className="sla-brand-mark"><Icon name="logo" size={22} /></span>
+      <span>Service Launch<span className="sla-brand-academy">Academy</span></span>
     </Link>
   );
 }

@@ -1,88 +1,99 @@
 "use client";
 
-import { PropsWithChildren, useEffect, useState } from "react";
+import { Fragment, PropsWithChildren, createContext, useContext, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabaseClient";
 import { canAccessPath, getFirstAvailableAppPath } from "@/utils/access";
 import {
-  clearAccessCookie,
   clearScopedClientState,
   readClientAccessProfile,
-  setAccessCookie,
-  syncTierFromSession,
+  suspendScopedClientState,
+  bindClientSession,
   useAccessProfile
 } from "@/utils/storage";
 
 import { Navbar } from "./Navbar";
 
+const AccountContext = createContext({ email: "", name: "" });
+
+export function useAccount() {
+  return useContext(AccountContext);
+}
+
 export function AppShell({ children }: PropsWithChildren) {
   const pathname = usePathname();
   const router = useRouter();
   const { hydrated, profile } = useAccessProfile();
-  const [sessionResolved, setSessionResolved] = useState(!isSupabaseConfigured());
+  const [sessionUserId, setSessionUserId] = useState<string | null | undefined>(undefined);
+  const [account, setAccount] = useState({ email: "", name: "" });
   const normalizedPathname = pathname ?? "";
   const isLoginPage = normalizedPathname === "/login";
+  const isPublicPage = normalizedPathname === "/" || (normalizedPathname === "/pricing" && !sessionUserId);
+  const sessionResolved = sessionUserId !== undefined;
 
   useEffect(() => {
     if (!isSupabaseConfigured()) {
-      setSessionResolved(true);
+      suspendScopedClientState();
+      setSessionUserId(null);
       return;
     }
 
     const supabase = getSupabaseBrowserClient();
     let active = true;
+    let authEventReceived = false;
+
+    function updateAccount(user: { email?: string; user_metadata?: Record<string, unknown> }) {
+      const name = user.user_metadata?.full_name ?? user.user_metadata?.name;
+      setAccount({ email: user.email ?? "", name: typeof name === "string" ? name.trim().slice(0, 80) : "" });
+    }
+
+    function suspendSession() {
+      setAccount({ email: "", name: "" });
+      suspendScopedClientState();
+      setSessionUserId(null);
+    }
 
     supabase.auth
       .getSession()
-      .then(({ data }) => {
-        if (!active) {
+      .then(({ data, error }) => {
+        if (!active || authEventReceived) {
           return;
         }
 
-        if (data.session?.access_token) {
-          setAccessCookie(data.session.access_token, data.session.expires_at);
-          syncTierFromSession(data.session);
+        if (!error && data.session?.access_token) {
+          bindClientSession(data.session);
+          setSessionUserId(data.session.user.id);
+          updateAccount(data.session.user);
         } else {
-          clearScopedClientState();
-          clearAccessCookie();
-          if (!isLoginPage) {
-            router.replace("/login");
-          }
+          suspendSession();
         }
-
-        setSessionResolved(true);
       })
       .catch(() => {
-        clearScopedClientState();
-        clearAccessCookie();
-        setSessionResolved(true);
-        if (!isLoginPage) {
-          router.replace("/login");
+        if (active && !authEventReceived) {
+          suspendSession();
         }
       });
 
     const {
       data: { subscription }
     } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "INITIAL_SESSION") {
+        return;
+      }
+
+      authEventReceived = true;
       if (session?.access_token) {
-        setAccessCookie(session.access_token, session.expires_at);
-        syncTierFromSession(session);
-      } else {
+        bindClientSession(session);
+        setSessionUserId(session.user.id);
+        updateAccount(session.user);
+      } else if (event === "SIGNED_OUT") {
         clearScopedClientState();
-        clearAccessCookie();
-      }
-
-      if (event === "SIGNED_OUT") {
-        router.replace("/login");
+        setSessionUserId(null);
+        setAccount({ email: "", name: "" });
         router.refresh();
-      }
-
-      if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
-        const nextProfile = readClientAccessProfile();
-        if (normalizedPathname === "/login") {
-          router.replace(getFirstAvailableAppPath(nextProfile));
-        }
+      } else {
+        suspendSession();
       }
     });
 
@@ -90,7 +101,19 @@ export function AppShell({ children }: PropsWithChildren) {
       active = false;
       subscription.unsubscribe();
     };
-  }, [isLoginPage, normalizedPathname, router]);
+  }, [router]);
+
+  useEffect(() => {
+    if (!sessionResolved) {
+      return;
+    }
+
+    if (!sessionUserId && !isLoginPage && !isPublicPage) {
+      router.replace("/login");
+    } else if (sessionUserId && profile.userId === sessionUserId && isLoginPage) {
+      router.replace(getFirstAvailableAppPath(readClientAccessProfile()));
+    }
+  }, [isLoginPage, isPublicPage, profile.userId, router, sessionResolved, sessionUserId]);
 
   useEffect(() => {
     if (!sessionResolved || !hydrated || isLoginPage) {
@@ -102,7 +125,9 @@ export function AppShell({ children }: PropsWithChildren) {
     }
   }, [hydrated, isLoginPage, normalizedPathname, profile, router, sessionResolved]);
 
-  if (!isLoginPage && (!sessionResolved || !hydrated)) {
+  if (isPublicPage || isLoginPage) return <main>{children}</main>;
+
+  if (!isLoginPage && (!sessionUserId || !hydrated || profile.userId !== sessionUserId)) {
     return (
       <main className="flex min-h-screen items-center justify-center px-6">
         <div className="w-full max-w-lg rounded-[28px] border border-white/10 bg-panel-gradient p-8 text-center shadow-premium">
@@ -117,13 +142,12 @@ export function AppShell({ children }: PropsWithChildren) {
   }
 
   return (
-    <>
-      {!isLoginPage && <Navbar profile={profile} />}
-      <main className={isLoginPage ? "relative z-0 min-h-screen max-w-full overflow-x-hidden" : "relative z-0 min-h-screen max-w-full overflow-x-hidden lg:pl-[20rem]"}>
-        <div className={isLoginPage ? "relative z-10 w-full max-w-full overflow-x-hidden" : "relative z-10 w-full max-w-full overflow-x-hidden px-4 pb-12 pt-44 sm:px-6 lg:px-8 lg:pt-32"}>
-          {children}
-        </div>
+    <AccountContext.Provider value={account}>
+      <a className="sla-skip" href="#app-content">Skip to content</a>
+      <Navbar profile={profile} email={account.email} name={account.name} />
+      <main className="sla-app-main" id="app-content">
+        <div className="sla-app-content"><Fragment key={sessionUserId}>{children}</Fragment></div>
       </main>
-    </>
+    </AccountContext.Provider>
   );
 }

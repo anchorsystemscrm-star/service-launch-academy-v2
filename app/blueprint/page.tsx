@@ -1,7 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { BlueprintTaskDetail, taskHref } from "@/components/BlueprintTaskDetail";
+import { Action, ProgressBar } from "@/components/Ui";
+import { Suspense, useEffect, useState } from "react";
 
 import { BlueprintUpgradePrompt } from "@/components/BlueprintUpgradePrompt";
 import { ExecutionStageCard } from "@/components/ExecutionStageCard";
@@ -24,7 +27,9 @@ import {
   buildBlueprint,
   buildScripts,
   formatWeekLabel,
-  getBlueprintAnchorStage,
+  executionStageWeekMap,
+  weekGroups,
+  getNextActionSuggestion,
   getChecklistCompletion,
   getExecutionStageStatus,
   getBusinessById,
@@ -39,10 +44,11 @@ const tabs = [
   { id: "growth", label: "Lead Gen + Ops", minTier: "core" },
   { id: "compliance", label: "Licensing + Insurance", minTier: "core" },
   { id: "prompts", label: "AI Prompts", minTier: "pro" },
-  { id: "anchor", label: "Anchor Setup", minTier: "elite" }
+  { id: "systems", label: "Advanced Systems", minTier: "elite" }
 ] as const;
 
 function BlueprintWorkspace({ businessId, profile }: { businessId: string; profile: AccessProfile }) {
+  const requestedTask = useSearchParams().get("task");
   const { activeBlueprintId, setActiveBlueprintId } = useActiveBlueprint();
   const business = getBusinessById(businessId);
 
@@ -61,11 +67,12 @@ function BlueprintWorkspace({ businessId, profile }: { businessId: string; profi
   const isActive = activeBlueprintId === activeBusiness.id;
   const hasCoreAccess = hasTierAccess(profile.tier, "core");
   const hasProAccess = hasTierAccess(profile.tier, "pro");
-  const canAccessAnchor = hasTierAccess(profile.tier, "elite");
+  const canAccessSystems = hasTierAccess(profile.tier, "elite");
   const coreCheckoutHref = getCheckoutHref("core");
   const checklistStats = getChecklistCompletion(taskProgress);
-  const anchorStage = getBlueprintAnchorStage(taskProgress, taskOutputMap);
-  const visibleTabs = tabs.filter((tab) => tab.id !== "anchor" || anchorStage >= 4);
+  const selectedTask = activeBusiness.executionPlan.flatMap((stage) => stage.checklist).find((item) => item.id === requestedTask);
+  const next = getNextActionSuggestion(activeBusiness.executionPlan, taskProgress);
+  const currentTaskId = next && !next.completed ? activeBusiness.executionPlan[next.stageIndex].checklist[next.taskIndex].id : undefined;
   const stageStatuses = activeBusiness.executionPlan.map((stage, stageIndex) => ({
     stage,
     stageIndex,
@@ -73,18 +80,13 @@ function BlueprintWorkspace({ businessId, profile }: { businessId: string; profi
   }));
   const currentStage =
     stageStatuses.find((item) => item.status !== "completed") ?? stageStatuses[stageStatuses.length - 1];
-  const currentStageTasks = currentStage ? taskProgress[currentStage.stageIndex] ?? [] : [];
-  const currentStageCompletedTasks = currentStageTasks.filter(Boolean).length;
-  const currentStageRemainingTasks = Math.max(currentStage.stage.checklist.length - currentStageCompletedTasks, 0);
   const currentWeekLabel = currentStage ? formatWeekLabel(currentStage.stageIndex) : "Week 1";
-  const currentStageMomentum =
-    currentStage.status === "completed"
-      ? currentStage.stage.momentumMessages.complete
-      : currentStageRemainingTasks === 1
-        ? currentStage.stage.momentumMessages.nearComplete
-        : currentStage.status === "in_progress"
-          ? currentStage.stage.momentumMessages.inProgress
-          : currentStage.stage.momentumMessages.notStarted;
+  const currentWeek = executionStageWeekMap[currentStage?.stageIndex ?? 0]?.[0] ?? 1;
+  const currentPhase = phases[weekGroups.findIndex((group) => group.weeks.includes(currentWeek))];
+
+  useEffect(() => {
+    if (requestedTask) setActiveTab("plan");
+  }, [requestedTask]);
   useEffect(() => {
     if (!hasCoreAccess) {
       setActiveTab("plan");
@@ -95,10 +97,10 @@ function BlueprintWorkspace({ businessId, profile }: { businessId: string; profi
       setActiveTab("plan");
     }
 
-    if (activeTab === "anchor" && (anchorStage < 4 || !canAccessAnchor)) {
+    if (activeTab === "systems" && !canAccessSystems) {
       setActiveTab(hasProAccess ? "prompts" : "plan");
     }
-  }, [activeTab, anchorStage, canAccessAnchor, hasCoreAccess, hasProAccess]);
+  }, [activeTab, canAccessSystems, hasCoreAccess, hasProAccess]);
 
   function renderPreviewExperience() {
     return (
@@ -192,56 +194,27 @@ function BlueprintWorkspace({ businessId, profile }: { businessId: string; profi
 
   return (
     <div className="mx-auto w-full max-w-7xl overflow-x-hidden animate-fade-up">
-      <section className="panel-surface w-full max-w-full overflow-hidden p-6 sm:p-8">
-        <p className="text-sm font-semibold uppercase tracking-[0.18em] text-accent">Blueprint</p>
-        <div className="mt-3 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-          <div className="min-w-0 max-w-full">
-            <h1 className="text-3xl font-semibold text-white sm:text-4xl">90-day blueprint</h1>
-            <p className="mt-3 break-words text-base leading-7 text-muted">Selected: {activeBusiness.name}</p>
-          </div>
-
-          <label className="flex w-full max-w-full flex-wrap items-center justify-between gap-4 rounded-[20px] border border-white/10 bg-white/5 px-5 py-4 xl:w-auto">
-            <div className="min-w-0 max-w-full">
-              <p className="text-sm font-semibold text-white">Set as my active blueprint</p>
-              <p className="mt-1 break-words text-sm text-muted">Pin this launch so it stays at the center of the workspace.</p>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={isActive}
-              onClick={() => setActiveBlueprintId(isActive ? null : activeBusiness.id)}
-              className={`relative h-8 w-14 rounded-full border transition ${
-                isActive ? "border-accentSecondary/60 bg-accentSecondary/25" : "border-white/10 bg-white/10"
-              }`}
-            >
-              <span
-                className={`absolute top-1 h-6 w-6 rounded-full bg-white transition ${
-                  isActive ? "left-7" : "left-1"
-                }`}
-              />
-            </button>
-          </label>
-        </div>
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <div className="inline-flex rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-slate-200">
-            Current tier: {tierLabels[profile.tier]}
-          </div>
-          <Link
-            href="/business"
-            className="text-sm font-medium text-slate-300 transition hover:text-white"
-          >
-            Open business workspace
-          </Link>
+      <section className="sla-card sla-blueprint-header">
+        <div><p className="sla-eyebrow">My Blueprint</p><h1>{activeBusiness.name}</h1><p className="sla-muted">{currentPhase?.title ?? "90-day launch plan"} · {currentWeekLabel}</p></div>
+        <div className="sla-blueprint-progress"><div><strong>{checklistStats.percentage}% complete</strong><span>{checklistStats.completed}/{checklistStats.total} tasks</span></div><ProgressBar value={checklistStats.percentage} /></div>
+        <div className="sla-shortcuts">
+          {hasCoreAccess && currentTaskId && <Action href={taskHref(currentTaskId)}>Continue Blueprint</Action>}
+          <button type="button" role="switch" aria-checked={isActive} className="sla-button sla-button--secondary" onClick={() => setActiveBlueprintId(isActive ? null : activeBusiness.id)}>{isActive ? "Active Blueprint" : "Set as active Blueprint"}</button>
         </div>
       </section>
 
       {!hasCoreAccess ? (
         renderPreviewExperience()
       ) : (
-      <div className="mt-6 grid w-full max-w-full gap-6 overflow-x-hidden lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[360px_minmax(0,1fr)]">
-        <div className="hidden min-w-0 max-w-full gap-6 lg:grid">
-          <section className="panel-surface w-full max-w-full overflow-hidden p-6">
-            <h2 className="text-lg font-semibold text-white">{activeBusiness.name}</h2>
+      <div className="sla-blueprint-layout">
+        <div className="hidden min-w-0 max-w-full gap-3 lg:grid">
+          <ProgressTracker
+            progress={progress}
+            phases={phases}
+            onToggleWeek={setWeekComplete}
+          />
+          <details className="sla-card sla-education">
+            <summary>Business at a glance</summary>
             <div className="mt-4 grid gap-3 text-sm text-slate-200">
               <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
                 <span className="text-muted">Summary:</span> {activeBusiness.summary}
@@ -266,23 +239,19 @@ function BlueprintWorkspace({ businessId, profile }: { businessId: string; profi
               </div>
             </div>
             <p className="mt-4 text-xs uppercase tracking-[0.18em] text-muted">Typical ranges; results vary.</p>
-          </section>
+          </details>
 
-          <ProgressTracker
-            progress={progress}
-            taskProgress={taskProgress}
-            executionPlan={activeBusiness.executionPlan}
-            onToggleWeek={setWeekComplete}
-          />
+
         </div>
 
-        <section className="panel-surface w-full min-w-0 max-w-full overflow-hidden p-6 sm:p-8">
-          <div className="flex w-full max-w-full flex-wrap gap-2">
-            {visibleTabs.map((tab) => (
+        <section id="roadmap" className="sla-blueprint-main min-w-0">
+          <div className="sla-tabs" aria-label="Blueprint sections">
+            {tabs.map((tab) => (
               hasTierAccess(profile.tier, tab.minTier) ? (
                 <button
                   key={tab.id}
                   type="button"
+                  aria-pressed={activeTab === tab.id}
                   onClick={() => setActiveTab(tab.id)}
                   className={`w-full max-w-full break-words rounded-2xl px-4 py-2.5 text-sm font-semibold transition sm:w-auto ${
                     activeTab === tab.id
@@ -307,32 +276,10 @@ function BlueprintWorkspace({ businessId, profile }: { businessId: string; profi
           </div>
 
           {activeTab === "plan" && (
-            <div className="mt-6 grid gap-4">
-              <div className="grid w-full max-w-full gap-4">
-                <div className="w-full max-w-full overflow-hidden rounded-[26px] border border-white/10 bg-white/5 p-5 shadow-card">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accentSecondary">Progress snapshot</p>
-                  <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div className="rounded-[20px] border border-white/10 bg-black/20 p-4">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">Overall progress</p>
-                      <p className="mt-2 text-2xl font-semibold text-white">{checklistStats.percentage}%</p>
-                    </div>
-                    <div className="rounded-[20px] border border-white/10 bg-black/20 p-4">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">Current week</p>
-                      <p className="mt-2 text-2xl font-semibold text-white">{currentWeekLabel}</p>
-                    </div>
-                  </div>
-                  <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-950">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-accent to-accentSecondary transition-all duration-700"
-                      style={{ width: `${checklistStats.percentage}%` }}
-                    />
-                  </div>
-                </div>
-
-                <BlueprintUpgradePrompt tier={profile.tier} progressPercentage={checklistStats.percentage} />
-              </div>
-
+            <div className="sla-blueprint-plan">
               <MobileBlueprintFocus
+                key={selectedTask?.id ?? activeBusiness.id}
+                selectedTaskId={selectedTask?.id}
                 businessId={activeBusiness.id}
                 executionPlan={activeBusiness.executionPlan}
                 phases={phases}
@@ -344,83 +291,16 @@ function BlueprintWorkspace({ businessId, profile }: { businessId: string; profi
                 onTaskOutputGenerated={setTaskHasOutput}
                 hasProAccess={hasProAccess}
               />
-
-              <section className="hidden w-full max-w-full overflow-hidden rounded-[24px] border border-white/10 bg-panel-gradient p-5 lg:block">
-                <div className="grid w-full max-w-full gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(260px,0.85fr)]">
-                  <div className="min-w-0 max-w-full">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accentSecondary">Current execution focus</p>
-                    <h3 className="mt-2 text-2xl font-semibold text-white">{currentStage.stage.title}</h3>
-                    <p className="mt-3 max-w-3xl break-words text-sm leading-6 text-slate-200">{currentStage.stage.summary}</p>
-                    <div className="mt-4 grid gap-3 lg:grid-cols-2">
-                      <div className="rounded-[20px] border border-white/10 bg-black/20 p-4">
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">Do this now</p>
-                        <p className="mt-2 text-sm leading-6 text-slate-100">{currentStage.stage.nextAction}</p>
-                      </div>
-                      <div className="rounded-[20px] border border-white/10 bg-black/20 p-4">
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">Rule for this stage</p>
-                        <p className="mt-2 text-sm leading-6 text-slate-100">{currentStage.stage.rule}</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="grid min-w-0 max-w-full gap-3">
-                    <div className="rounded-[20px] border border-white/10 bg-black/20 p-4">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">Completion snapshot</p>
-                      <p className="mt-2 text-3xl font-semibold text-white">{checklistStats.percentage}%</p>
-                      <p className="mt-2 text-sm leading-6 text-slate-200">
-                        {checklistStats.completed} of {checklistStats.total} execution tasks complete across the blueprint
-                      </p>
-                    </div>
-                    <div className="rounded-[20px] border border-accent/20 bg-accent/5 p-4">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accentSecondary">Momentum</p>
-                      <p className="mt-2 text-sm leading-6 text-slate-100">{currentStageMomentum}</p>
-                      <p className="mt-3 text-xs font-semibold uppercase tracking-[0.16em] text-muted">
-                        {currentStageRemainingTasks === 0
-                          ? "Stage checklist complete. Mark the milestone week when the work is actually live."
-                          : `${currentStageRemainingTasks} task${currentStageRemainingTasks === 1 ? "" : "s"} left in ${currentStage.stage.title}`}
-                      </p>
-                    </div>
-                    <div className="rounded-[20px] border border-white/10 bg-black/20 p-4">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">Done means</p>
-                      <p className="mt-2 text-sm leading-6 text-slate-100">{currentStage.stage.successLooksLike}</p>
-                    </div>
-                  </div>
-                </div>
-              </section>
-
-              <section className="hidden w-full max-w-full overflow-hidden rounded-[24px] border border-white/10 bg-white/5 p-5 lg:block">
-                <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between">
-                  <div className="min-w-0 max-w-full">
-                    <h3 className="text-lg font-semibold text-white">Detailed execution roadmap</h3>
-                    <p className="mt-2 break-words text-sm leading-6 text-muted">
-                      Finish the checklist inside each stage before marking the matching week complete in the milestone tracker.
-                    </p>
-                  </div>
-                  <div className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-200">
-                    {stageStatuses.filter((item) => item.status === "completed").length}/{stageStatuses.length} stages completed
-                  </div>
-                </div>
-                <div className="mt-4 grid gap-4">
+              <div className="hidden lg:grid gap-4">
+                {selectedTask ? <BlueprintTaskDetail stages={activeBusiness.executionPlan} id={selectedTask.id} progress={taskProgress} hasCoach={hasProAccess} onToggle={setTaskComplete} onOutput={setTaskHasOutput} /> : <>
+                  <header className="sla-section-heading"><div><h2>Execution roadmap</h2><p className="sla-muted">Check off tasks and mark weeks in the weekly tracker.</p></div></header>
                   {stageStatuses.map(({ stage, stageIndex, status }) => (
-                    <ExecutionStageCard
-                      key={stage.title}
-                      stage={stage}
-                      stageIndex={stageIndex}
-                      taskProgress={taskProgress[stageIndex] ?? []}
-                      status={status}
-                      milestoneText={milestoneTemplate[Math.min(stageIndex, milestoneTemplate.length - 1)]}
-                      hasAiAccess={hasProAccess}
-                      onTaskOutputGenerated={setTaskHasOutput}
-                      onToggleTask={setTaskComplete}
-                    />
+                    <ExecutionStageCard key={stage.title} stage={stage} stageIndex={stageIndex} taskProgress={taskProgress[stageIndex] ?? []} status={status} milestoneText={milestoneTemplate[Math.min(stageIndex, milestoneTemplate.length - 1)]} onToggleTask={setTaskComplete} currentTaskId={currentTaskId} />
                   ))}
-                </div>
-              </section>
-              <div className="hidden w-full max-w-full gap-4 lg:grid">
-                {phases.map((phase) => (
-                  <PhaseCard key={phase.title} phase={phase} />
-                ))}
+                  <details className="sla-card sla-education"><summary>Phase objectives and learning resources</summary><div className="mt-4 grid gap-4">{phases.map((phase) => <PhaseCard key={phase.title} phase={phase} />)}</div></details>
+                </>}
               </div>
+              <BlueprintUpgradePrompt tier={profile.tier} progressPercentage={checklistStats.percentage} />
             </div>
           )}
 
@@ -723,11 +603,10 @@ function BlueprintWorkspace({ businessId, profile }: { businessId: string; profi
             </div>
           )}
 
-          {activeTab === "anchor" && canAccessAnchor && anchorStage >= 4 && (
+          {activeTab === "systems" && canAccessSystems && (
             <div className="mt-6 grid gap-6">
               <p className="section-copy break-words">
-                Once lead handling, quote follow-up, scheduling, and reminders are happening every week, Anchor Systems can
-                take the manual admin load out of the workflow and run it in one place.
+                Use these workflow examples to organize lead handling, quote follow-up, scheduling and reminders.
               </p>
 
               <div className="grid gap-3 md:grid-cols-2">
@@ -805,5 +684,5 @@ export default function BlueprintPage() {
     );
   }
 
-  return <BlueprintWorkspace businessId={business.id} profile={profile} />;
+  return <Suspense fallback={<p role="status">Loading Blueprint…</p>}><BlueprintWorkspace key={business.id} businessId={business.id} profile={profile} /></Suspense>;
 }

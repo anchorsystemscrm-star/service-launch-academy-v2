@@ -6,7 +6,9 @@ import { useSearchParams } from "next/navigation";
 import { CoachComposer } from "@/components/ai-coach/CoachComposer";
 import { CoachResponseRenderer } from "@/components/ai-coach/CoachResponseRenderer";
 import { WorkspaceSelectionEmptyState } from "@/components/WorkspaceSelectionEmptyState";
+import { Icon, PageHeading } from "@/components/Ui";
 import { CoachAction, CoachMode } from "@/lib/ai/coachTypes";
+import { getSupabaseBrowserClient } from "@/lib/supabaseClient";
 import { LockedFeatureCard } from "@/components/LockedFeatureCard";
 import { defaultKpiData, getBenchmarkSummary, getBusinessById, getPhaseIndexByProgress } from "@/utils/benchmarks";
 import {
@@ -21,6 +23,7 @@ import {
   createCoachMessage,
   createSavedCoachOutput,
   getRecentCoachMessages,
+  readClientAccessProfile,
   useAccessProfile,
   useBusinessPanel,
   useKpiState,
@@ -142,7 +145,6 @@ function AICoachWorkspace({ businessId }: { businessId: string }) {
   }, [latestAssistantMessage]);
   const activeResponse = selectedSavedOutput ?? liveResponse ?? persistedLatestResponse ?? null;
   const recentConversation = messages.slice(-6);
-  const isImageLoading = isLoading && loadingMode === "image";
   const autoPrompt = searchParams.get("autoprompt");
   const autoPromptMode = searchParams.get("mode");
 
@@ -176,10 +178,19 @@ function AICoachWorkspace({ businessId }: { businessId: string }) {
     setIsLoading(true);
 
     try {
+      const { data: { session }, error: sessionError } = await getSupabaseBrowserClient().auth.getSession();
+      if (
+        sessionError || !session?.access_token || session.user.id !== profile.userId ||
+        session.user.id !== readClientAccessProfile().userId
+      ) {
+        throw new Error("Sign in again to use AI Coach.");
+      }
+
       const response = await fetch("/api/ai-coach", {
         method: "POST",
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`
         },
         body: JSON.stringify({
           message: trimmed,
@@ -220,14 +231,13 @@ function AICoachWorkspace({ businessId }: { businessId: string }) {
             bookedCount: businessPanel.booked,
             completedCount: businessPanel.completed,
             budgetRange: activeBusiness.startup_cost_range,
-            accessTier: profile.tier,
-            completedTasks,
+            completedTasks: completedTasks.slice(0, 8),
             selectedCategory: requestedMode,
             preferredPositioning: "premium, fast-response, trustworthy, professionally run"
           },
           conversation: {
             summary,
-            recentMessages: getRecentCoachMessages(messages, 6)
+            recentMessages: getRecentCoachMessages(messages, 6).map((turn) => ({ ...turn, content: turn.content.slice(0, 2000) }))
           },
           imageRefinement: action?.imageRefinement
         })
@@ -401,38 +411,22 @@ function AICoachWorkspace({ businessId }: { businessId: string }) {
   }, [autoPrompt, autoPromptMode, hasProAccess]);
 
   return (
-    <div className="mx-auto w-full max-w-7xl overflow-x-hidden animate-fade-up">
-      <section className="panel-surface w-full max-w-full overflow-hidden p-6 sm:p-8">
-        <p className="text-sm font-semibold uppercase tracking-[0.18em] text-accent">AI Coach</p>
-        <h1 className="mt-3 text-3xl font-semibold text-white sm:text-4xl">
-          Premium in-app business assistant
-        </h1>
-        <p className="mt-4 max-w-4xl break-words text-base leading-7 text-muted">
-          Generate operator-grade outputs for the business you selected. The coach uses your current blueprint phase, offer, and progress so the guidance stays specific instead of generic.
-        </p>
-      </section>
-
-      <div className="mt-6 grid w-full max-w-full grid-cols-1 gap-6 overflow-x-hidden xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="grid w-full min-w-0 max-w-full gap-5 sm:gap-6">
-          <CoachComposer
-            loading={isLoading}
-            loadingMode={loadingMode}
-            onSendMessage={handleSendMessage}
-            quickActions={quickActions}
-          />
-
-          {error ? (
-            <div className="rounded-[24px] border border-warning/40 bg-warning/10 px-5 py-4 text-sm text-white">
-              {error}
-            </div>
-          ) : null}
-
-          {isImageLoading ? (
-            <div className="rounded-[24px] border border-accent/20 bg-accent/5 px-5 py-4 text-sm text-white">
-              Generating logo concept. Stay on this page while the image request completes.
-            </div>
-          ) : null}
-
+    <div className="sla-coach-page sla-page-stack">
+      <PageHeading eyebrow="Your launch assistant" title="AI Business Coach" description={`Coaching for ${activeBusiness.name} · ${currentPhase.title}`} />
+      <div className="sla-coach-grid">
+        <div className="sla-coach-thread">
+          {messages.filter((item, index) => index > 0 && (item.role === "user" || item.id !== latestAssistantMessage?.id)).map((item) => (
+            <article key={item.id} className="sla-chat-message" data-role={item.role}>
+              <span className="sla-chat-avatar"><Icon name={item.role === "user" ? "user" : "coach"} size={17} /></span>
+              <div><strong>{item.role === "user" ? "You" : "AI Business Coach"}</strong><p>{item.content}</p></div>
+            </article>
+          ))}
+          {!activeResponse && messages.length <= 1 && <section className="sla-coach-welcome">
+            <span className="sla-section-icon"><Icon name="coach" size={26} /></span>
+            <h2>What are we working on?</h2><p className="sla-muted">Ask for help with a decision, or start with one of these practical requests.</p>
+            <div>{quickActions.filter((action) => !action.locked).slice(0, 4).map((action) => <button key={action.label} className="sla-button sla-button--secondary" type="button" disabled={isLoading} onClick={() => void handleSendMessage(action.prompt, action.mode)}>{action.label}<Icon name="arrow" size={15} /></button>)}</div>
+          </section>}
+          {error && <p className="sla-alert" role="alert">{error} You can revise your prompt and send it again.</p>}
           {activeResponse ? (
             <section className="grid gap-4">
               <div className="flex w-full max-w-full flex-wrap items-center gap-3 text-sm">
@@ -468,15 +462,16 @@ function AICoachWorkspace({ businessId }: { businessId: string }) {
               />
             </section>
           ) : null}
+          <CoachComposer loading={isLoading} loadingMode={loadingMode} onSendMessage={handleSendMessage} quickActions={quickActions} initialDraft={searchParams.get("draft") ?? ""} />
         </div>
 
-        <aside className="grid w-full min-w-0 max-w-full gap-6">
+        <aside className="sla-coach-aside">
           <details className="panel-surface w-full max-w-full overflow-hidden p-5 sm:p-6" open={false}>
             <summary className="flex w-full max-w-full cursor-pointer list-none flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-sm font-semibold uppercase tracking-[0.16em] text-accent">Saved outputs</p>
                 <p className="mt-2 break-words text-sm text-muted">
-                  Reopen strong work without keeping it in the main flow.
+                  Open earlier drafts and assets.
                 </p>
               </div>
               <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-200">
@@ -533,7 +528,7 @@ function AICoachWorkspace({ businessId }: { businessId: string }) {
               <div className="min-w-0">
                 <p className="text-sm font-semibold uppercase tracking-[0.16em] text-accent">Coach details</p>
                 <p className="mt-2 break-words text-sm text-muted">
-                  Context, memory, and recent messages stay here when you need them.
+                  Business context and recent messages.
                 </p>
               </div>
               <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-200">
