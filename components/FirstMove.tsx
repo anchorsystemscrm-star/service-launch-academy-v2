@@ -4,9 +4,9 @@ import { useState } from "react";
 import { Icon } from "./Ui";
 
 const starterMoves = [
-  { id: "detailing", label: "Car detailing", title: "Sketch an interior clean.", text: "On paper, list what you would clean: seats, floors, and the dashboard. Now write down one thing you wouldn’t include in the basic package.", demo: ["Vacuum seats + floors", "Wipe dashboard", "Stain removal is extra"], color: "#c5b3ff", icon: "card" },
-  { id: "lawn", label: "Lawn care", title: "Define one simple visit.", text: "Imagine a small yard. Put into one sentence what you would do on a visit and what the customer should handle separately.", demo: ["Mow the lawn", "Edge the walkway", "Hauling is separate"], color: "#a9edc2", icon: "layers" },
-  { id: "cleaning", label: "Home cleaning", title: "Make a room checklist.", text: "Pick one room you already know. Write down the three jobs that would make the biggest difference in a basic clean.", demo: ["Wipe the counter", "Clean the sink", "Sweep the floor"], color: "#ffe0a2", icon: "check" }
+  { id: "detailing", label: "Car detailing", title: "Sketch an interior clean.", text: "On paper, list what you would clean: seats, floors, and the dashboard. Now write down one thing you wouldn’t include in the basic package.", demo: ["Vacuum seats + floors", "Wipe dashboard", "Stain removal is extra"], color: "#e6edff", icon: "card" },
+  { id: "lawn", label: "Lawn care", title: "Define one simple visit.", text: "Imagine a small yard. Put into one sentence what you would do on a visit and what the customer should handle separately.", demo: ["Mow the lawn", "Edge the walkway", "Hauling is separate"], color: "#eaf4ef", icon: "layers" },
+  { id: "cleaning", label: "Home cleaning", title: "Make a room checklist.", text: "Pick one room you already know. Write down the three jobs that would make the biggest difference in a basic clean.", demo: ["Wipe the counter", "Clean the sink", "Sweep the floor"], color: "#fbf0d9", icon: "check" }
 ] as const;
 
 export function FirstMove() {

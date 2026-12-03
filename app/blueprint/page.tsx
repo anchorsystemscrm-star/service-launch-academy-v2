@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { BlueprintTaskDetail, taskHref } from "@/components/BlueprintTaskDetail";
-import { Action, ProgressBar } from "@/components/Ui";
+import { Action, Icon } from "@/components/Ui";
 import { Suspense, useEffect, useState } from "react";
 
 import { BlueprintUpgradePrompt } from "@/components/BlueprintUpgradePrompt";
@@ -28,8 +28,6 @@ import {
   buildScripts,
   defaultKpiData,
   formatWeekLabel,
-  executionStageWeekMap,
-  weekGroups,
   getNextActionSuggestion,
   getChecklistCompletion,
   getExecutionStageStatus,
@@ -39,13 +37,13 @@ import {
 import { useAccessProfile, useActiveBlueprint, useBlueprintProgress, useBlueprintTaskOutputState, useBusinessPanel } from "@/utils/storage";
 
 const tabs = [
-  { id: "plan", label: "Launch Blueprint", minTier: "core" },
-  { id: "setup", label: "Setup + Stack", minTier: "core" },
-  { id: "pricing", label: "Offers + Pricing", minTier: "core" },
-  { id: "growth", label: "Lead Gen + Ops", minTier: "core" },
-  { id: "compliance", label: "Licensing + Insurance", minTier: "core" },
-  { id: "prompts", label: "AI Prompts", minTier: "pro" },
-  { id: "systems", label: "Advanced Systems", minTier: "elite" }
+  { id: "plan", label: "Your tasks", minTier: "core" },
+  { id: "setup", label: "What you need", minTier: "core" },
+  { id: "pricing", label: "What to charge", minTier: "core" },
+  { id: "growth", label: "Finding customers", minTier: "core" },
+  { id: "compliance", label: "Licenses and insurance", minTier: "core" },
+  { id: "prompts", label: "Ask AI Coach", minTier: "pro" },
+  { id: "systems", label: "Grow your business", minTier: "elite" }
 ] as const;
 
 function BlueprintWorkspace({ businessId, profile }: { businessId: string; profile: AccessProfile }) {
@@ -84,8 +82,7 @@ function BlueprintWorkspace({ businessId, profile }: { businessId: string; profi
   const currentStage =
     stageStatuses.find((item) => item.status !== "completed") ?? stageStatuses[stageStatuses.length - 1];
   const currentWeekLabel = currentStage ? formatWeekLabel(currentStage.stageIndex) : "Week 1";
-  const currentWeek = executionStageWeekMap[currentStage?.stageIndex ?? 0]?.[0] ?? 1;
-  const currentPhase = phases[weekGroups.findIndex((group) => group.weeks.includes(currentWeek))];
+
 
   useEffect(() => {
     if (requestedTask) setActiveTab("plan");
@@ -154,7 +151,7 @@ function BlueprintWorkspace({ businessId, profile }: { businessId: string; profi
           ))}
 
           <section className="panel-surface w-full max-w-full overflow-hidden p-6 sm:p-8">
-            <h2 className="text-2xl font-semibold text-white">Preview includes opportunity fit, not the full operating system.</h2>
+            <h2 className="text-2xl font-semibold text-white">What you can see in Preview.</h2>
             <p className="mt-4 text-sm leading-6 text-muted">
               {getUpgradeMessage("core")} Upgrade to unlock startup requirements, software stack, licensing guidance, insurance guidance,
               pricing design, lead generation systems, and the weekly launch plan.
@@ -197,17 +194,22 @@ function BlueprintWorkspace({ businessId, profile }: { businessId: string; profi
 
   return (
     <div className="mx-auto w-full max-w-7xl overflow-x-hidden animate-fade-up">
-      <section className="sla-card sla-blueprint-header">
-        <div><p className="sla-eyebrow">My Blueprint</p><h1>{businessName || activeBusiness.name}</h1><p className="sla-muted">{businessName ? `${activeBusiness.name} · ` : ""}{currentPhase?.title ?? "90-day launch plan"} · {currentWeekLabel}</p></div>
-        <div className="sla-blueprint-progress"><div><strong>{checklistStats.percentage}% complete</strong><span>{checklistStats.completed}/{checklistStats.total} tasks</span></div><ProgressBar value={checklistStats.percentage} /></div>
-        <div className="sla-shortcuts">
-          {hasCoreAccess && currentTaskId && <Action href={taskHref(currentTaskId)}>Continue Blueprint</Action>}
-          <button type="button" role="switch" aria-checked={isActive} className="sla-button sla-button--secondary" onClick={() => setActiveBlueprintId(isActive ? null : activeBusiness.id)}>{isActive ? "Active Blueprint" : "Set as active Blueprint"}</button>
-        </div>
+      <section className="sla-card sla-blueprint-header" data-focused={Boolean(selectedTask)}>
+        <div><p className="sla-eyebrow">Your step-by-step plan</p><h1>{businessName || activeBusiness.name}</h1><p className="sla-muted">{businessName ? `${activeBusiness.name} · ` : ""}{currentWeekLabel}</p></div>
+        {hasCoreAccess && !selectedTask && activeTab === "plan" && <div className="sla-shortcuts">
+          {currentTaskId && <Action href={taskHref(currentTaskId)}>Start next task</Action>}
+          <span className="sla-muted">{checklistStats.completed} of {checklistStats.total} tasks done</span>
+        </div>}
       </section>
 
       {!hasCoreAccess ? (
-        renderPreviewExperience()
+        <>
+          <details className="sla-card sla-blueprint-tools">
+            <summary>Plan settings <Icon name="chevron" size={16} /></summary>
+            <button type="button" role="switch" aria-checked={isActive} className="sla-button sla-button--secondary" onClick={() => setActiveBlueprintId(isActive ? null : activeBusiness.id)}>{isActive ? "Active Blueprint" : "Set as active Blueprint"}</button>
+          </details>
+          {renderPreviewExperience()}
+        </>
       ) : (
       <div className="sla-blueprint-layout">
         <div className="hidden min-w-0 max-w-full gap-3 lg:grid">
@@ -248,7 +250,9 @@ function BlueprintWorkspace({ businessId, profile }: { businessId: string; profi
         </div>
 
         <section id="roadmap" className="sla-blueprint-main min-w-0">
-          <div className="sla-tabs" aria-label="Blueprint sections">
+          {!selectedTask && <details className="sla-card sla-blueprint-tools">
+            <summary>Guides and plan settings <Icon name="chevron" size={16} /></summary>
+            <div className="sla-tabs" aria-label="Blueprint sections">
             {tabs.map((tab) => (
               hasTierAccess(profile.tier, tab.minTier) ? (
                 <button
@@ -277,6 +281,8 @@ function BlueprintWorkspace({ businessId, profile }: { businessId: string; profi
               )
             ))}
           </div>
+            <div className="sla-shortcuts mt-2"><button type="button" role="switch" aria-checked={isActive} className="sla-button sla-button--secondary" onClick={() => setActiveBlueprintId(isActive ? null : activeBusiness.id)}>{isActive ? "Active Blueprint" : "Set as active Blueprint"}</button></div>
+          </details>}
 
           {activeTab === "plan" && (
             <div className="sla-blueprint-plan">
@@ -296,7 +302,7 @@ function BlueprintWorkspace({ businessId, profile }: { businessId: string; profi
               />
               <div className="hidden lg:grid gap-4">
                 {selectedTask ? <BlueprintTaskDetail stages={activeBusiness.executionPlan} id={selectedTask.id} progress={taskProgress} hasCoach={hasProAccess} onToggle={setTaskComplete} onOutput={setTaskHasOutput} /> : <>
-                  <header className="sla-section-heading"><div><h2>Execution roadmap</h2><p className="sla-muted">Check off tasks and mark weeks in the weekly tracker.</p></div></header>
+                  <header className="sla-section-heading"><div><h2>Your tasks</h2><p className="sla-muted">Start anywhere, or follow the steps in order.</p></div></header>
                   {stageStatuses.map(({ stage, stageIndex, status }) => (
                     <ExecutionStageCard key={stage.title} stage={stage} stageIndex={stageIndex} taskProgress={taskProgress[stageIndex] ?? []} status={status} milestoneText={milestoneTemplate[Math.min(stageIndex, milestoneTemplate.length - 1)]} onToggleTask={setTaskComplete} currentTaskId={currentTaskId} />
                   ))}
@@ -682,7 +688,7 @@ export default function BlueprintPage() {
       <WorkspaceSelectionEmptyState
         eyebrow="Blueprint"
         title="Choose a business before opening the blueprint"
-        description="Blueprint progress is now fully isolated to the authenticated user and selected service. Pick a business from Dashboard first so this roadmap loads your own workspace instead of any shared fallback data."
+        description="Pick a service on Home to see what to do first."
       />
     );
   }

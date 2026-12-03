@@ -27,20 +27,20 @@ export default function HomePage() {
   return <div className="sla-marketing">
     <PublicHeader />
     <section className="sla-public-hero"><div className="sla-public-wrap sla-public-hero-grid">
-      <div><p className="sla-eyebrow"><span className="sla-plan-dot" /> For first-time business owners</p>
-        <h1>Your first business starts <em>with one small move.</em></h1>
-        <p>Turn a service you know into a business plan. Pick an idea, give it a name, and practice how you’ll explain, price, and deliver your first offer.</p>
-        <div className="sla-shortcuts"><Action href="#first-move">Try a first move</Action><Action href="/login?mode=signup" variant="secondary" icon={false}>Create a free account</Action></div>
+      <div><p className="sla-eyebrow"><span className="sla-plan-dot" /> A step-by-step business planner</p>
+        <h1>Start your first <em>service business.</em></h1>
+        <p className="sla-market-entry">Pick a service, write your first offer, and learn what to charge. Start with a free practice task. No account needed.</p>
+        <div className="sla-shortcuts"><Action href="#first-move">Try a first move</Action><Action href="/login?mode=signup" variant="quiet" icon={false}>Create a free account</Action></div>
       </div>
       <ProductPreview />
     </div></section>
     <div className="sla-public-wrap">
       <FirstMove />
-      <section id="how-it-works" className="sla-marketing-section"><p className="sla-eyebrow">How it works</p><h2>Build something you can show.</h2>
+      <section id="how-it-works" className="sla-marketing-section"><p className="sla-eyebrow">How it works</p><h2>How to get started</h2>
         <div className="sla-marketing-grid">{[
-          { icon: "library", title: "Choose a service", text: "Compare business models, startup costs and the kind of work each service involves." },
-          { icon: "blueprint", title: "Make the idea yours", text: "Give it a name and follow a Blueprint. Start with a real output, like a sample quote or a simple service checklist." },
-          { icon: "coach", title: "Come back to a clear next step", text: "See what you finished and where to pick up. Share a milestone if you want, without showing your private work." }
+          { icon: "library", title: "Choose a service", text: "Compare the work and what it costs to get started." },
+          { icon: "blueprint", title: "Make the idea yours", text: "Name your business, then write an offer or make a checklist." },
+          { icon: "coach", title: "Come back to a clear next step", text: "See what’s done and what’s next. Share a milestone without sharing your private work." }
         ].map((item) => <article className="sla-card" key={item.title}><span className="sla-section-icon"><Icon name={item.icon as "library" | "blueprint" | "coach"} /></span><h3>{item.title}</h3><p className="sla-muted">{item.text}</p></article>)}</div>
       </section>
       <section id="blueprints" className="sla-marketing-section"><div className="sla-section-heading"><div><p className="sla-eyebrow">Business library</p><h2>Find a business you can build.</h2></div><Action href="/login?mode=signup" variant="secondary">Browse all {businesses.length}</Action></div>

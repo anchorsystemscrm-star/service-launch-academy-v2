@@ -139,6 +139,7 @@ export function MobileBlueprintFocus({
 
   const previousTask = activeStage.checklist[activeTask.taskIndex - 1] ?? executionPlan[activeTask.stageIndex - 1]?.checklist.slice(-1)[0];
   const followingTask = activeStage.checklist[activeTask.taskIndex + 1] ?? executionPlan[activeTask.stageIndex + 1]?.checklist[0];
+  const starterOffer = /lock the starter offer|define your starter offer/i.test(activeTaskItem.title);
   const activeTaskComplete = activeStageTasks[activeTask.taskIndex] ?? false;
   const activeTaskHasOutput = Boolean(taskOutputMap[activeTaskItem.id]);
   const guidedAction = getBlueprintGuidedAction(activeTaskHasOutput, activeTaskComplete);
@@ -331,9 +332,9 @@ export function MobileBlueprintFocus({
     <>
       <div className="grid w-full max-w-full gap-4 overflow-x-hidden lg:hidden">
         <div className="sla-mobile-roadmap-toolbar">
-          <div className="sla-tabs" aria-label="Roadmap views">{(["checklist", "focus", "full"] as const).map((mode) =>
-            <button type="button" key={mode} aria-pressed={view === mode} onClick={() => setView(mode)}>{mode === "focus" ? "Focused task" : mode === "checklist" ? "Roadmap" : "Full view"}</button>
-          )}</div>
+          {!selectedTaskId && <div className="sla-tabs" aria-label="Roadmap views">{(["checklist", "focus", "full"] as const).map((mode) =>
+            <button type="button" key={mode} aria-pressed={view === mode} onClick={() => setView(mode)}>{mode === "focus" ? "Current task" : mode === "checklist" ? "Task list" : "All weeks"}</button>
+          )}</div>}
           {rewardCopy && <p className="sla-notice" role="status">{rewardCopy}</p>}
           {milestoneToast && <div className="sla-notice" role="status"><strong>{milestoneToast.title}</strong><p>{milestoneToast.description}</p></div>}
         </div>
@@ -351,24 +352,27 @@ export function MobileBlueprintFocus({
               <div className="flex w-full max-w-full flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 max-w-full">
                   <p className="sla-eyebrow">{activeStage.title} · Task {activeTask.taskIndex + 1} of {stageTaskTotal}</p>
-                  <h3 className="mt-2 break-words text-xl font-semibold text-white">{activeTaskItem.title}</h3>
+                  <h3 className="mt-2 break-words text-xl font-semibold text-white">{starterOffer ? "Write your first offer" : activeTaskItem.title}</h3>
                 </div>
-                <p className="sla-task-meta">{stageCompletedCount}/{stageTaskTotal} tasks complete</p>
+
               </div>
 
-              <div className="sla-shortcuts">
-                {previousTask && <Action href={taskHref(previousTask.id)} variant="quiet" icon={false}>Previous task</Action>}
-                {followingTask && <Action href={taskHref(followingTask.id)} variant="quiet">Next task</Action>}
-              </div>
-              <p className="mt-4 break-words text-sm leading-6 text-slate-100">{activeTaskItem.instruction}</p>
+              <p className="mt-4 break-words text-sm leading-6 text-slate-100">{starterOffer ? "Tell a customer what you do in one sentence." : activeTaskItem.instruction}</p>
 
               <button type="button" className="sla-button sla-button--primary sla-mobile-complete" onClick={handleCompleteTask} disabled={activeTaskComplete || isAnimatingComplete}>
                 <Icon name="check" size={17} />{activeTaskComplete ? "Completed" : "Mark complete"}
               </button>
-              <div className="sla-task-education">
-                {activeTaskItem.instructions.length > 0 && <section><h3>What to do</h3><ol>{activeTaskItem.instructions.map((step, index) => <li key={index}>{step}</li>)}</ol></section>}
-                <section><h3>Done looks like</h3><p>{activeTaskItem.doneDefinition}</p></section>
-              </div>
+              <details className="sla-task-more">
+                <summary>Steps and examples <Icon name="chevron" size={16} /></summary>
+                <div className="sla-task-education">
+                  {starterOffer && !activeTaskItem.instructions.includes(activeTaskItem.instruction) && <p>{activeTaskItem.instruction}</p>}
+                  {activeTaskItem.instructions.length > 0 && <section><h3>What to do</h3><ol>{activeTaskItem.instructions.map((step, index) => <li key={index}>{step}</li>)}</ol></section>}
+                  <section><h3>What to have when you’re done</h3><p>{activeTaskItem.doneDefinition}</p></section>
+                </div>
+                <div className="sla-shortcuts">
+                  {previousTask && <Action href={taskHref(previousTask.id)} variant="quiet" icon={false}>Previous task</Action>}
+                  {followingTask && <Action href={taskHref(followingTask.id)} variant="quiet">Next task</Action>}
+                </div>
               <div className="mt-4">
                 <BlueprintTaskSupportPanel
                   item={activeTaskItem}
@@ -380,6 +384,7 @@ export function MobileBlueprintFocus({
                   compact
                 />
               </div>
+              </details>
 
               <div className="mt-5 grid gap-3">
                 <div className="grid w-full max-w-full grid-cols-1 gap-3 sm:grid-cols-2">
