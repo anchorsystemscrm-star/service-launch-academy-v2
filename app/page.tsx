@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { FirstMove } from "@/components/FirstMove";
 import { BrandBlock } from "@/components/BrandBlock";
 import { PricingPageContent } from "@/components/PricingPageContent";
@@ -26,13 +27,16 @@ export default function HomePage() {
   const examples = featured.map((id) => businesses.find((item) => item.id === id)).filter((business) => business !== undefined).slice(0, 3);
   return <div className="sla-marketing">
     <PublicHeader />
-    <section className="sla-public-hero"><div className="sla-public-wrap sla-public-hero-grid">
+    <section className="sla-public-hero sla-photo-hero"><div className="sla-public-wrap sla-public-hero-grid">
       <div><p className="sla-eyebrow"><span className="sla-plan-dot" /> A step-by-step business planner</p>
         <h1>Start your first <em>service business.</em></h1>
         <p className="sla-market-entry">Pick a service, write your first offer, and learn what to charge. Start with a free practice task. No account needed.</p>
         <div className="sla-shortcuts"><Action href="#first-move">Try a first move</Action><Action href="/login?mode=signup" variant="quiet" icon={false}>Create a free account</Action></div>
       </div>
-      <ProductPreview />
+      <figure className="sla-hero-photo">
+        <Image src="/editorial/window-cleaning.webp" alt="A window cleaner using a blue squeegee on a sunlit storefront" fill priority sizes="(max-width: 800px) 100vw, (max-width: 1250px) 54vw, 620px" />
+        <figcaption>Service idea <span aria-hidden="true">/</span> Window cleaning</figcaption>
+      </figure>
     </div></section>
     <div className="sla-public-wrap">
       <FirstMove />
@@ -43,6 +47,17 @@ export default function HomePage() {
           { icon: "coach", title: "Come back to a clear next step", text: "See what’s done and what’s next. Share a milestone without sharing your private work." }
         ].map((item) => <article className="sla-card" key={item.title}><span className="sla-section-icon"><Icon name={item.icon as "library" | "blueprint" | "coach"} /></span><h3>{item.title}</h3><p className="sla-muted">{item.text}</p></article>)}</div>
       </section>
+      <section className="sla-marketing-section sla-work-spotlight" aria-labelledby="work-spotlight-title">
+        <figure>
+          <Image src="/editorial/starter-kit.webp" alt="A blank notebook, a pencil, and window-cleaning tools on a blue workbench" fill sizes="(max-width: 800px) 100vw, 570px" />
+        </figure>
+        <div>
+          <p className="sla-eyebrow">Start with what you know</p>
+          <h2 id="work-spotlight-title">From an idea to something you can offer.</h2>
+          <p className="sla-muted">Get clear on what’s included, what to charge, and what to say when someone asks for a price.</p>
+          <details className="sla-work-preview"><summary>See the workspace <Icon name="chevron" size={16} /></summary><ProductPreview /></details>
+        </div>
+      </section>
       <section id="blueprints" className="sla-marketing-section"><div className="sla-section-heading"><div><p className="sla-eyebrow">Business library</p><h2>Find a business you can build.</h2></div><Action href="/login?mode=signup" variant="secondary">Browse all {businesses.length}</Action></div>
         <div className="sla-marketing-grid">{examples.map((item) => <article className="sla-card" key={item.id}><span className="sla-section-icon"><Icon name="briefcase" /></span><h3>{item.name}</h3><p className="sla-muted">{item.summary}</p><Action href="/login?mode=signup" variant="quiet">Explore Blueprint</Action></article>)}</div>
       </section>
@@ -51,7 +66,7 @@ export default function HomePage() {
         {[
           ["Can I explore before subscribing?", "Yes. The sample exercises are open to everyone. A free Preview account lets you browse the library, name a business, and preview a Blueprint. Core unlocks the full launch plan."],
           ["What is a Blueprint?", "A service-specific roadmap with weekly objectives, tasks, examples and operating guidance."],
-          ["Which plans include AI Coach?", "Pro and Elite include AI Business Coach. Elite also includes marketing, SOP and image modes."],
+          ["Which plans include AI Coach?", "Pro and Elite include AI Business Coach. Elite can also help with marketing, work checklists, and images."],
           ["Does my progress follow me to another device?", "Workspace progress is stored in the current browser. Cross-device persistence is planned."]
         ].map(([question, answer]) => <details key={question}><summary>{question}<Icon name="chevron" size={17} /></summary><p>{answer}</p></details>)}
       </section>

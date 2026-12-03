@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useAccount } from "@/components/AppShell";
@@ -70,9 +72,11 @@ function LaunchDashboard({ business, tier, promptName, onFinishNaming }: { busin
       </div>
     </form>}
     {!naming && <section className="sla-card sla-dashboard-next" aria-labelledby="dashboard-next-title">
-      <p className="sla-eyebrow">Next up{nextTask ? ` · ${nextTask.weekLabel} · ${nextTask.effortLabel}` : ""}</p>
-      <h2 id="dashboard-next-title">{nextTitle}</h2>
-      <p className="sla-muted">{nextInfo}</p>
+      <div className="sla-next-visual">
+        <div><p className="sla-eyebrow">Next up{nextTask ? ` · ${nextTask.weekLabel} · ${nextTask.effortLabel}` : ""}</p>
+          <h2 id="dashboard-next-title">{nextTitle}</h2><p className="sla-muted">{nextInfo}</p></div>
+        <div className="sla-next-photo" aria-hidden="true"><Image src="/editorial/starter-kit.webp" alt="" fill sizes="(max-width: 630px) 76px, 144px" /></div>
+      </div>
       <Action href={taskHref}>{nextTask ? "Start task" : hasCore ? "Open your plan" : "View Blueprint"}</Action>
       {hasCore && <div className="sla-dashboard-progress">
         <span>{stats.completed} of {stats.total} tasks done</span>
