@@ -35,6 +35,7 @@ import {
   getBusinessById,
   milestoneTemplate
 } from "@/utils/benchmarks";
+import { STARTER_BUSINESS_ID, STARTER_HREF } from "@/utils/blueprintStarter";
 import { useAccessProfile, useBlueprintProgress, useBlueprintTaskOutputState, useBusinessPanel } from "@/utils/storage";
 
 const tabs = [
@@ -201,6 +202,10 @@ function BlueprintWorkspace({ businessId, profile }: { businessId: string; profi
         </div>}
       </section>
 
+      {!selectedTask && activeBusiness.id === STARTER_BUSINESS_ID && <section className="sla-card sla-starter-entry" aria-labelledby="starter-entry-heading">
+        <div><p className="sla-eyebrow">Hands-on starter</p><h2 id="starter-entry-heading">Build your first job plan</h2><p className="sla-muted">Write your offer, price a practice job, and save a sample quote. Included with Preview.</p></div>
+        <Action href={STARTER_HREF}>Open starter plan</Action>
+      </section>}
       {!hasCoreAccess ? (
         <>
           <details className="sla-card sla-blueprint-tools">

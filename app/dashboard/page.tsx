@@ -11,7 +11,8 @@ import { Action, Icon, PageHeading } from "@/components/Ui";
 import type { Business, SubscriptionTier } from "@/types/business";
 import { hasTierAccess } from "@/utils/access";
 import { defaultKpiData, getBusinessById, getChecklistCompletion, getNextActionSuggestion } from "@/utils/benchmarks";
-import { useAccessProfile, useBlueprintProgress, useBusinessPanel, useKpiState } from "@/utils/storage";
+import { STARTER_BUSINESS_ID, STARTER_HREF, STARTER_STEPS, nextStarterStep, starterCount } from "@/utils/blueprintStarter";
+import { useAccessProfile, useBlueprintProgress, useBlueprintStarter, useBusinessPanel, useKpiState } from "@/utils/storage";
 
 
 
@@ -46,6 +47,11 @@ function LaunchDashboard({ business, tier, promptName, onFinishNaming }: { busin
     closeNaming();
   }
   const stats = getChecklistCompletion(taskProgress);
+  const starter = useBlueprintStarter(business.id);
+  const hasStarter = business.id === STARTER_BUSINESS_ID;
+  const savedWork = starterCount(starter.work);
+  const suggestStarter = starter.hydrated && hasStarter && savedWork < 3 && (stats.completed === 0 || savedWork > 0);
+  const starterTitle = STARTER_STEPS.find(({ id }) => id === nextStarterStep(starter.work))?.title;
   const next = getNextActionSuggestion(business.executionPlan, taskProgress);
   const hasCore = hasTierAccess(tier, "core");
   const hasCoach = hasTierAccess(tier, "pro");
@@ -71,12 +77,13 @@ function LaunchDashboard({ business, tier, promptName, onFinishNaming }: { busin
     </form>}
     {!naming && <section className="sla-card sla-dashboard-next sla-service-theme sla-selected-service" style={serviceTheme(business.id)} aria-labelledby="dashboard-next-title">
       <div className="sla-next-visual">
-        <div><p className="sla-eyebrow">Next up{nextTask ? ` · ${nextTask.weekLabel} · ${nextTask.effortLabel}` : ""}</p>
-          <h2 id="dashboard-next-title">{nextTitle}</h2><p className="sla-muted">{nextInfo}</p></div>
+        <div><p className="sla-eyebrow">{suggestStarter ? "Starter Blueprint" : "Next up"}{!suggestStarter && nextTask ? ` · ${nextTask.weekLabel} · ${nextTask.effortLabel}` : ""}</p>
+          <h2 id="dashboard-next-title">{suggestStarter ? starterTitle : nextTitle}</h2><p className="sla-muted">{suggestStarter ? "Make something you can use: an offer, a practice price, and a sample quote." : nextInfo}</p></div>
         <div className="sla-selected-art"><ServiceArtwork id={business.id} /></div>
       </div>
-      <Action href={taskHref}>{nextTask ? "Start task" : hasCore ? "Open your plan" : "View Blueprint"}</Action>
-      {hasCore && <div className="sla-dashboard-progress">
+      <Action href={suggestStarter ? STARTER_HREF : taskHref}>{suggestStarter ? (savedWork ? "Continue starter plan" : "Start building") : nextTask ? "Start task" : hasCore ? "Open your plan" : "View Blueprint"}</Action>
+      {suggestStarter && <div className="sla-dashboard-progress"><span>{savedWork} of 3 saved</span><Action href="/blueprint" variant="quiet" icon={false}>View full Blueprint</Action></div>}
+      {hasCore && !suggestStarter && <div className="sla-dashboard-progress">
         <span>{stats.completed} of {stats.total} tasks done</span>
         {nextTask && <Action href="/blueprint#roadmap" variant="quiet" icon={false}>View roadmap</Action>}
       </div>}
@@ -86,6 +93,7 @@ function LaunchDashboard({ business, tier, promptName, onFinishNaming }: { busin
       <summary>More tools and settings <Icon name="chevron" size={16} /></summary>
       <div className="sla-dashboard-support">
         <Action href="/account#business-name" variant="quiet">{businessName ? "Edit business name" : "Name your business"}</Action>
+        {hasStarter && <Action href={STARTER_HREF} variant="quiet">{savedWork === 3 ? "Review starter work" : "Open starter plan"}</Action>}
         <Action href="/account#blueprint-settings" variant="quiet">Blueprint settings</Action>
         <Action href="/business" variant="quiet">Business notes</Action>
         <Action href="/benchmarks" variant="quiet">Track quotes and jobs</Action>

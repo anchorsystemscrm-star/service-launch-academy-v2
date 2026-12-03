@@ -240,3 +240,44 @@ test("existing tier levels, Coach modes and saved output limits are preserved", 
     assert.equal(access.getCoachSaveLimit(tier), [0, 0, 12, 50][i]);
   }
 });
+
+test("starter saves actual artifacts, isolates accounts and services, and clears on sign-out", () => {
+  const starter = require("../utils/blueprintStarter.ts");
+  const id = starter.STARTER_BUSINESS_ID;
+  const offer = { service: "Exterior window cleaning", included: "Glass and sills", extra: "Screens" };
+  establish();
+  const hook = mountHook(() => storage.useBlueprintStarter(id));
+  assert.equal(starter.nextStarterStep(hook.current().work), "offer");
+  hook.current().save("offer", offer);
+  assert.deepEqual(hook.current().work, { offer });
+  assert.equal(starter.nextStarterStep(hook.current().work), "price");
+  assert.deepEqual(mountHook(() => storage.useBlueprintStarter("lawn-care-landscaping")).current().work, {});
+  assert.deepEqual(mountHook(() => storage.useBlueprintStarter(id)).current().work, { offer });
+  storage.suspendScopedClientState();
+  assert.deepEqual(hook.current().work, {});
+  establish();
+  assert.deepEqual(hook.current().work, { offer });
+  storage.clearScopedClientState();
+  assert.equal([...records.keys()].some((key) => key === `sla_blueprint_starter_v1:${accountA}`), false);
+  establish(accountB);
+  assert.deepEqual(hook.current().work, {});
+});
+
+test("starter practice math and quote use saved inputs in cents", () => {
+  const starter = require("../utils/blueprintStarter.ts");
+  const fields = { minutes: "120", rate: "30", supplies: "5", travel: "7", charge: "95" };
+  const price = starter.getStarterPrice(fields);
+  assert.deepEqual(price, { fields, timeCost: 6000, jobCost: 7200, charge: 9500, left: 2300 });
+  assert.equal(starter.getStarterPrice({ ...fields, minutes: "1", rate: "10.01" }).timeCost, 17);
+  assert.equal(starter.getStarterPrice({ ...fields, charge: "71.90" }).left, -10);
+  assert.equal(starter.getStarterPrice({ ...fields, charge: "0" }), null);
+  assert.equal(starter.getStarterPrice({ ...fields, charge: "1e3" }), null);
+  assert.equal(starter.getStarterPrice({ ...fields, supplies: "4.123" }), null);
+  const offer = starter.cleanStarterOffer({ service: "Exterior windows. ", included: " Glass and sills ", extra: " screens " });
+  assert.equal(starter.starterOfferText(offer), "Exterior windows. Includes: Glass and sills. Extra: screens.");
+  const quote = starter.starterQuote(offer, price, "Weekend Shine");
+  assert.match(quote, /From: Weekend Shine/);
+  assert.match(quote, /Not included in this price: Screens\./);
+  assert.match(quote, /Practice total: \$95\.00/);
+  assert.equal(starter.starterCount({ offer, price, quote }), 3);
+});

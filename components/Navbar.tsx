@@ -38,7 +38,7 @@ export function Navbar({ profile, email, name }: { profile: AccessProfile; email
 
   const hasBlueprint = Boolean(profile.selectedBusinessId);
   const links = hasBlueprint ? primary.filter((item) => item.href !== catalog) : primary;
-  const current = path === "/dashboard" && !hasBlueprint && hash === "#business-catalog" ? catalog : path === "/account/blueprints" ? "/account" : path;
+  const current = path === "/dashboard" && !hasBlueprint && hash === "#business-catalog" ? catalog : path === "/account/blueprints" ? "/account" : path === "/blueprint/starter" ? "/blueprint" : path;
   const label = [...primary, ...secondary].find((item) => item.href === current)?.label ?? "Plans";
   const initials = (name || email || "S").slice(0, 1).toUpperCase();
 

@@ -22,6 +22,8 @@ import {
 import { AccessProfile, normalizeSubscriptionTier } from "@/utils/access";
 import { getPhaseIndexByProgress } from "@/utils/benchmarks";
 
+import { EMPTY_STARTER_WORK, type StarterWork } from "@/utils/blueprintStarter";
+
 export const STORAGE_KEYS = {
   currentUserId: "sla_current_user_id",
   suspendedUserId: "sla_suspended_user_id",
@@ -36,6 +38,7 @@ export const STORAGE_KEYS = {
   coachSavedOutputMap: "sla_coach_saved_output_map",
   businessPanelMap: "sla_business_panel_map",
   blueprintTaskOutputMap: "sla_blueprint_task_output_map",
+  blueprintStarterMap: "sla_blueprint_starter_v1",
   subscriptionTier: "sla_subscription_tier"
 } as const;
 
@@ -58,6 +61,7 @@ const USER_SCOPED_STORAGE_KEYS = new Set<string>([
   STORAGE_KEYS.coachSavedOutputMap,
   STORAGE_KEYS.businessPanelMap,
   STORAGE_KEYS.blueprintTaskOutputMap,
+  STORAGE_KEYS.blueprintStarterMap,
   STORAGE_KEYS.subscriptionTier
 ]);
 
@@ -279,6 +283,16 @@ export function usePersistentState<T>(key: string, fallback: T) {
   }
 
   return { hydrated, value, setValue: updateValue };
+}
+
+export function useBlueprintStarter(businessId: string) {
+  const state = usePersistentState<Record<string, StarterWork>>(STORAGE_KEYS.blueprintStarterMap, {});
+  function save<K extends keyof StarterWork>(key: K, artifact: NonNullable<StarterWork[K]>) {
+    state.setValue((previous) => ({
+      ...previous, [businessId]: { ...previous[businessId], [key]: artifact }
+    }));
+  }
+  return { hydrated: state.hydrated, work: state.value[businessId] ?? EMPTY_STARTER_WORK, save };
 }
 
 export function useSelectedBusiness() {
