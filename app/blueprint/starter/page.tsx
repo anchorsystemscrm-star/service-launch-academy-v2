@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { ServiceArtwork, serviceTheme } from "@/components/ServiceArtwork";
 import { Action, Icon, PageHeading, ProgressBar } from "@/components/Ui";
 import type { Business } from "@/types/business";
@@ -12,12 +12,35 @@ import {
 } from "@/utils/blueprintStarter";
 import { useAccessProfile, useBlueprintStarter, useBusinessPanel, usePersistentState } from "@/utils/storage";
 
+const stepCopy = {
+  offer: {
+    short: "Offer",
+    instruction: "Say what you clean, what’s included, and what costs extra.",
+    explain: "An offer is what someone gets when they hire you. Start with a job you can do safely from the ground.",
+    example: "I clean the outside of downstairs windows. Glass and sills are included. Screens cost extra.",
+    saved: "Offer saved",
+    next: "Next: Price a practice job"
+  },
+  price: {
+    short: "Price",
+    instruction: "Try a price for 12 downstairs windows. See what’s left after your costs.",
+    explain: "First, add what the job costs you. Then decide what you’d charge. The difference shows what’s left before taxes and other business costs.",
+    example: "Two hours at $30, plus $5 for supplies and $7 for travel, costs $72. Charge $95 and you have $23 left.",
+    saved: "Practice price saved",
+    next: "Next: Build a sample quote"
+  },
+  quote: {
+    short: "Quote",
+    instruction: "Check that the job, what’s included, and the price are clear.",
+    explain: "A quote tells one customer exactly what you’ll do and what they’ll pay. We used your saved offer and price to get this draft started. Nothing gets sent.",
+    example: "12 exterior windows for $95. Glass and sills are included. Screen cleaning costs extra.",
+    saved: "Sample quote saved",
+    next: "Review My Work"
+  }
+} satisfies Record<StarterStep, { short: string; instruction: string; explain: string; example: string; saved: string; next: string }>;
+
 const blankOffer = { service: "", included: "", extra: "" };
 const blankPrice = { minutes: "", rate: "", supplies: "", travel: "", charge: "" };
-
-function Example({ children }: { children: ReactNode }) {
-  return <details className="sla-starter-example"><summary>See an example</summary>{children}</details>;
-}
 
 function OfferEditor({ initial, onSave }: { initial?: StarterOffer; onSave: (offer: StarterOffer) => void }) {
   const [draft, setDraft] = useState(initial ?? blankOffer);
@@ -28,17 +51,13 @@ function OfferEditor({ initial, onSave }: { initial?: StarterOffer; onSave: (off
     if (offer) onSave(offer);
   }
 
-  return <>
-    <p className="sla-muted">Describe one job you’d be comfortable offering. Start with windows you can safely reach from the ground.</p>
-    <Example><p>I clean exterior windows on single-story homes. Includes glass and a quick wipe of the sills. Screens cost extra.</p></Example>
-    <form className="sla-starter-form" onSubmit={submit}>
-      <label>What do you clean?<input required maxLength={140} value={draft.service} onChange={(e) => change("service", e.target.value)} placeholder="I clean exterior windows on single-story homes" /></label>
-      <label>What’s included?<input required maxLength={180} value={draft.included} onChange={(e) => change("included", e.target.value)} placeholder="Exterior glass and a quick wipe of the sills" /></label>
-      <label>What costs extra? <span>(optional)</span><input maxLength={140} value={draft.extra} onChange={(e) => change("extra", e.target.value)} placeholder="Screens and tracks" /></label>
-      <div className="sla-starter-paper"><p className="sla-eyebrow">Offer preview</p><p>{offer ? starterOfferText(offer) : "Your offer will appear here as you fill in the first two answers."}</p></div>
+  return <form className="sla-starter-form" onSubmit={submit}>
+      <label>What do you clean?<input required maxLength={140} value={draft.service} onChange={(e) => change("service", e.target.value)} placeholder="e.g. Downstairs exterior windows" /></label>
+      <label>What’s included?<input required maxLength={180} value={draft.included} onChange={(e) => change("included", e.target.value)} placeholder="e.g. Glass and sills" /></label>
+      <label>What costs extra? <span>(optional)</span><input maxLength={140} value={draft.extra} onChange={(e) => change("extra", e.target.value)} placeholder="e.g. Screens" /></label>
+      {offer && <div className="sla-starter-paper"><p className="sla-eyebrow">Offer preview</p><p>{starterOfferText(offer)}</p></div>}
       <button className="sla-button sla-button--primary" type="submit" disabled={!offer}>Save my offer</button>
-    </form>
-  </>;
+    </form>;
 }
 
 function PriceEditor({ initial, onSave }: { initial?: StarterPriceFields; onSave: (price: NonNullable<StarterWork["price"]>) => void }) {
@@ -53,53 +72,47 @@ function PriceEditor({ initial, onSave }: { initial?: StarterPriceFields; onSave
     </label>
   );
 
-  return <>
-    <p className="sla-muted">Practice on a single-story home with 12 exterior windows. Assume you can reach them from the ground. This is not a customer quote.</p>
-    <Example><p>Two hours at $30 an hour, $5 for supplies and $7 for travel comes to $72. At $95, you’d have $23 left after those costs. Use your own numbers for practice.</p></Example>
-    <form className="sla-starter-form" onSubmit={(e) => { e.preventDefault(); if (price) onSave(price); }}>
+  return <form className="sla-starter-form" onSubmit={(e) => { e.preventDefault(); if (price) onSave(price); }}>
       <div className="sla-starter-fields">
         {input("minutes", "Time on the job (minutes)", "120")}
-        {input("rate", "What’s an hour of your time worth? ($)", "30")}
+        {input("rate", "Your time per hour ($)", "30")}
         {input("supplies", "Supplies ($)", "5", true)}
         {input("travel", "Travel ($)", "7", true)}
       </div>
-      {input("charge", "What would you charge? ($)", "95")}
+      {input("charge", "Your practice price ($)", "95")}
       <dl className="sla-starter-paper sla-starter-math">
         <div><dt>Cost of your time</dt><dd>{timeCost === null ? "Not entered" : starterMoney(timeCost)}</dd></div>
-        <div><dt>Total of the costs above</dt><dd>{jobCost === null ? "Not entered" : starterMoney(jobCost)}</dd></div>
-        <div><dt>Left after those costs</dt><dd>{left === null ? "Not entered" : starterMoney(left)}</dd></div>
+        <div><dt>Total costs</dt><dd>{jobCost === null ? "Not entered" : starterMoney(jobCost)}</dd></div>
+        <div><dt>Left after costs</dt><dd>{left === null ? "Not entered" : starterMoney(left)}</dd></div>
       </dl>
       {left !== null && left < 0 && <p className="sla-starter-warning">That price doesn’t cover the costs you entered. Try a different price and see what changes.</p>}
-      <p className="sla-muted sla-starter-note">This doesn’t include taxes or other business costs. Enter dollars without a $ sign.</p>
+      <p className="sla-muted sla-starter-note">Before taxes and other business costs.</p>
       <button className="sla-button sla-button--primary" type="submit" disabled={!price}>Save my practice price</button>
-    </form>
-  </>;
+    </form>;
 }
 
 function QuoteEditor({ initial, template, onSave }: { initial?: string; template: string; onSave: (quote: string) => void }) {
   const [quote, setQuote] = useState(initial ?? template);
-  return <>
-    <p className="sla-muted">{initial ? "Review what you saved, or bring in your latest offer and price." : "We’ve filled in your saved offer and practice price. Edit the draft so someone could tell exactly what’s included."} Nothing is sent.</p>
-    <Example><p>“12 exterior windows, reachable from the ground. Screen cleaning isn’t included.” A clear quote says what the customer gets and what would cost extra.</p></Example>
-    <form className="sla-starter-form" onSubmit={(e) => { e.preventDefault(); if (quote.trim()) onSave(quote.trim()); }}>
+  return <form className="sla-starter-form" onSubmit={(e) => { e.preventDefault(); if (quote.trim()) onSave(quote.trim()); }}>
       <div className="sla-starter-paper sla-starter-import">
-        <p className="sla-eyebrow">Practice only</p>
+        <p className="sla-eyebrow">Practice only · Not sent</p>
         <label>Sample quote<textarea rows={9} maxLength={1400} required value={quote} onChange={(e) => setQuote(e.target.value)} /></label>
         {quote !== template && <button type="button" className="sla-button sla-button--quiet" onClick={() => setQuote(template)}>Replace draft with saved offer and price</button>}
       </div>
       <button className="sla-button sla-button--primary" type="submit" disabled={!quote.trim()}>Save my sample quote</button>
-    </form>
-  </>;
+    </form>;
 }
 
 function StarterWorkspace({ business }: { business: Business }) {
   const { work, save, hydrated } = useBlueprintStarter(business.id);
   const { panel, hydrated: businessReady } = useBusinessPanel(business, [], [], defaultKpiData);
   const [requestedStep, setRequestedStep] = useState<StarterStep | null>(null);
+  const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState("");
   const [motionKey, setMotionKey] = useState(0);
   const motion = usePersistentState("sla_blueprint_reduce_motion", false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const savedHeading = useRef<HTMLHeadingElement>(null);
   const myWorkHeading = useRef<HTMLHeadingElement>(null);
   const quoteCopy = useRef<HTMLTextAreaElement>(null);
   const step = requestedStep ?? nextStarterStep(work);
@@ -109,15 +122,18 @@ function StarterWorkspace({ business }: { business: Business }) {
   function openStep(id: StarterStep) {
     setNotice("");
     setRequestedStep(id);
-    requestAnimationFrame(() => heading.current?.focus());
+    setEditing(false);
+    requestAnimationFrame(() => (work[id] ? savedHeading.current : heading.current)?.focus());
   }
 
-  function saveWork<K extends StarterStep>(id: K, artifact: NonNullable<StarterWork[K]>, message: string) {
+  function saveWork<K extends StarterStep>(id: K, artifact: NonNullable<StarterWork[K]>) {
     if (!hydrated) return;
     save(id, artifact);
     setRequestedStep(id);
     setMotionKey((key) => key + 1);
-    setNotice(message);
+    setNotice("");
+    setEditing(false);
+    requestAnimationFrame(() => savedHeading.current?.focus());
   }
 
   async function copyQuote(quote: string) {
@@ -135,13 +151,13 @@ function StarterWorkspace({ business }: { business: Business }) {
 
   const name = panel.businessName.trim();
   const next = stepIndex < 2 ? STARTER_STEPS[stepIndex + 1] : null;
+  const copy = stepCopy[step];
+  const showSaved = Boolean(work[step]) && !editing;
   return <div className="sla-starter sla-service-theme" data-reduced-motion={motion.value} style={serviceTheme(business.id)}>
     <header className="sla-card sla-starter-hero">
       <div>
         <p className="sla-eyebrow">Window Cleaning · Starter Blueprint</p>
         <h1>{name || "Build your first job plan"}</h1>
-        <p className="sla-muted">{name && "Build your first job plan. "}Write an offer, price a practice job, and turn it into a sample quote.</p>
-        <Action href="/blueprint" variant="quiet" icon={false}>Back to full Blueprint</Action>
       </div>
       <ServiceArtwork id={business.id} />
     </header>
@@ -152,10 +168,11 @@ function StarterWorkspace({ business }: { business: Business }) {
       <ol className="sla-starter-steps">
         {STARTER_STEPS.map((item, i) => {
           const unlocked = i === 0 || (i === 1 ? Boolean(work.offer) : Boolean(work.offer && work.price));
+          const state = work[item.id] ? "Saved" : unlocked ? "Ready" : "Locked";
           return <li key={item.id}>
-            <button type="button" aria-current={step === item.id ? "step" : undefined} disabled={!unlocked} onClick={() => openStep(item.id)}>
-              <span className="sla-starter-step-number">{work[item.id] ? <Icon name="check" size={16} /> : String(i + 1).padStart(2, "0")}</span>
-              <span>{item.title}<small>{work[item.id] ? "Saved" : unlocked ? (i === stepIndex ? "Current step" : "Ready") : "Finish the previous step"}</small></span>
+            <button type="button" aria-current={step === item.id ? "step" : undefined} aria-label={`${i + 1}. ${item.title} · ${state}`} disabled={!unlocked} onClick={() => openStep(item.id)}>
+              <span className="sla-starter-step-number" aria-hidden="true">{work[item.id] ? <Icon name="check" size={14} /> : i + 1}</span>
+              <span>{stepCopy[item.id].short}</span>
             </button>
           </li>;
         })}
@@ -163,22 +180,37 @@ function StarterWorkspace({ business }: { business: Business }) {
     </section>
     <div className="sla-starter-columns">
       <section className="sla-card sla-starter-editor" aria-labelledby="starter-step-heading">
-        <div key={step} className="sla-starter-enter">
-          <p className="sla-eyebrow">Step {stepIndex + 1} of 3</p>
-          <h2 id="starter-step-heading" ref={heading} tabIndex={-1}>{STARTER_STEPS[stepIndex].title}</h2>
-          {step === "offer" && <OfferEditor initial={work.offer} onSave={(offer) => saveWork("offer", offer, "Offer saved in My Work.")} />}
-          {step === "price" && <PriceEditor initial={work.price?.fields} onSave={(price) => saveWork("price", price, "Practice price saved in My Work.")} />}
-          {step === "quote" && work.offer && work.price && <QuoteEditor initial={work.quote} template={starterQuote(work.offer, work.price, name)} onSave={(quote) => saveWork("quote", quote, "Sample quote saved in My Work.")} />}
+        <div key={step + (showSaved ? "-saved" : "-edit")} className="sla-starter-enter">
+          {showSaved ? <>
+            <p className="sla-eyebrow sla-starter-saved-label"><Icon name="check" size={17} /> Step {stepIndex + 1} saved</p>
+            <h2 id="starter-step-heading" ref={savedHeading} tabIndex={-1}>{copy.saved}</h2>
+            <div className="sla-starter-paper sla-starter-saved-preview">
+              {step === "offer" && work.offer && <p>{starterOfferText(work.offer)}</p>}
+              {step === "price" && work.price && <p><strong>{starterMoney(work.price.charge)}</strong> practice price · <strong>{starterMoney(work.price.left)}</strong> left after listed costs</p>}
+              {step === "quote" && <p>Your offer, practice price, and sample quote are ready in My Work.</p>}
+            </div>
+            <div className="sla-starter-next">
+              <button type="button" className="sla-button sla-button--primary" onClick={() => next ? openStep(next.id) : myWorkHeading.current?.focus()}>{copy.next}<Icon name="arrow" size={16} /></button>
+              <button type="button" className="sla-button sla-button--quiet" onClick={() => { setEditing(true); requestAnimationFrame(() => heading.current?.focus()); }}>Edit {copy.short.toLowerCase()}</button>
+            </div>
+          </> : <>
+            <p className="sla-eyebrow">Step {stepIndex + 1} of 3</p>
+            <h2 id="starter-step-heading" ref={heading} tabIndex={-1}>{STARTER_STEPS[stepIndex].title}</h2>
+            <p className="sla-starter-instruction">{copy.instruction}</p>
+            <details className="sla-starter-example">
+              <summary><span aria-hidden="true">?</span> Explain like I’m 5</summary>
+              <div className="sla-starter-explanation"><p>{copy.explain}</p><p><strong>Example:</strong> {copy.example}</p></div>
+            </details>
+            {step === "offer" && <OfferEditor initial={work.offer} onSave={(offer) => saveWork("offer", offer)} />}
+            {step === "price" && <PriceEditor initial={work.price?.fields} onSave={(price) => saveWork("price", price)} />}
+            {step === "quote" && work.offer && work.price && <QuoteEditor initial={work.quote} template={starterQuote(work.offer, work.price, name)} onSave={(quote) => saveWork("quote", quote)} />}
+          </>}
         </div>
-        {Boolean(work[step]) && <div className="sla-starter-next">
-          {next ? <button type="button" className="sla-button sla-button--secondary" onClick={() => openStep(next.id)}>{next.title}<Icon name="arrow" size={16} /></button>
-            : <button type="button" className="sla-button sla-button--secondary" onClick={() => myWorkHeading.current?.focus()}>Review My Work<Icon name="arrow" size={16} /></button>}
-        </div>}
-        <p role="status" className="sla-starter-status">{notice}</p>
       </section>
       <section id="my-work" className="sla-card sla-starter-work" aria-labelledby="my-work-heading">
         <h2 id="my-work-heading" ref={myWorkHeading} tabIndex={-1}>My Work</h2>
-        <p className="sla-muted">Your saved exercises stay in this browser while you’re signed in.</p>
+        <p role="status" className="sla-starter-status">{notice}</p>
+        <p className="sla-muted">Saved in this browser while signed in.</p>
         {!count && <p className="sla-starter-paper">Save your first offer and it’ll show up here.</p>}
         <div key={motionKey} className={motionKey ? "sla-starter-enter" : undefined}>
           {work.offer && <details open={count === 1}><summary>Your offer</summary><p>{starterOfferText(work.offer)}</p></details>}
@@ -188,10 +220,13 @@ function StarterWorkspace({ business }: { business: Business }) {
             <button className="sla-button sla-button--secondary" type="button" onClick={() => void copyQuote(work.quote!)}>Copy sample quote</button>
           </details>}
         </div>
-        {count === 3 && <p className="sla-starter-paper"><strong>First job plan ready.</strong> You have a saved offer, practice price, and sample quote. When you’re ready for the next step, open your full Blueprint.</p>}
+        {count === 3 && <Action href="/blueprint" variant="secondary">Open full Blueprint</Action>}
       </section>
     </div>
-    <label className="sla-starter-motion"><input type="checkbox" checked={motion.value} onChange={(event) => motion.setValue(event.target.checked)} /> Reduce motion in this Blueprint</label>
+    <footer className="sla-starter-footer">
+      <Action href="/blueprint" variant="quiet" icon={false}>Back to full Blueprint</Action>
+      <label className="sla-starter-motion"><input type="checkbox" checked={motion.value} onChange={(event) => motion.setValue(event.target.checked)} /> Reduce motion in this Blueprint</label>
+    </footer>
   </div>;
 }
 
