@@ -10,6 +10,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 
 export const metadata: Metadata = {
   title: "Service Launch Academy",
+  icons: { icon: { url: "/brand/service-launch-mark.svg", type: "image/svg+xml" } },
   description: "A guided workspace for launching and growing a service business."
 };
 

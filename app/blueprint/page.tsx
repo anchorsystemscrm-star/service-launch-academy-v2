@@ -13,6 +13,7 @@ import { MobileBlueprintFocus } from "@/components/MobileBlueprintFocus";
 import { PhaseCard } from "@/components/PhaseCard";
 import { ProgressTracker } from "@/components/ProgressTracker";
 import { ScriptCard } from "@/components/ScriptCard";
+import { ServiceArtwork, serviceTheme } from "@/components/ServiceArtwork";
 import { WorkspaceSelectionEmptyState } from "@/components/WorkspaceSelectionEmptyState";
 import {
   AccessProfile,
@@ -193,9 +194,9 @@ function BlueprintWorkspace({ businessId, profile }: { businessId: string; profi
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl overflow-x-hidden animate-fade-up">
+    <div className="mx-auto w-full max-w-7xl overflow-x-hidden animate-fade-up sla-service-theme sla-blueprint-service" style={serviceTheme(activeBusiness.id)}>
       <section className="sla-card sla-blueprint-header" data-focused={Boolean(selectedTask)}>
-        <div><p className="sla-eyebrow">Your step-by-step plan</p><h1>{businessName || activeBusiness.name}</h1><p className="sla-muted">{businessName ? `${activeBusiness.name} · ` : ""}{currentWeekLabel}</p></div>
+        <div className="sla-blueprint-brand"><div><p className="sla-eyebrow">Your step-by-step plan</p><h1>{businessName || activeBusiness.name}</h1><p className="sla-muted">{businessName ? `${activeBusiness.name} · ` : ""}{currentWeekLabel}</p></div><ServiceArtwork id={activeBusiness.id} /></div>
         {hasCoreAccess && !selectedTask && activeTab === "plan" && <div className="sla-shortcuts">
           {currentTaskId && <Action href={taskHref(currentTaskId)}>Start next task</Action>}
           <span className="sla-muted">{checklistStats.completed} of {checklistStats.total} tasks done</span>

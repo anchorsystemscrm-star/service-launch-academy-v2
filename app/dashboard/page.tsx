@@ -1,11 +1,11 @@
 "use client";
 
-import Image from "next/image";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useAccount } from "@/components/AppShell";
 import { BusinessCard } from "@/components/BusinessCard";
+import { ServiceArtwork, serviceTheme } from "@/components/ServiceArtwork";
 import { MilestoneCard } from "@/components/MilestoneCard";
 import { Action, Icon, PageHeading } from "@/components/Ui";
 import { businessTagLabels, businesses } from "@/data/businesses";
@@ -71,11 +71,11 @@ function LaunchDashboard({ business, tier, promptName, onFinishNaming }: { busin
         </div>
       </div>
     </form>}
-    {!naming && <section className="sla-card sla-dashboard-next" aria-labelledby="dashboard-next-title">
+    {!naming && <section className="sla-card sla-dashboard-next sla-service-theme sla-selected-service" style={serviceTheme(business.id)} aria-labelledby="dashboard-next-title">
       <div className="sla-next-visual">
         <div><p className="sla-eyebrow">Next up{nextTask ? ` · ${nextTask.weekLabel} · ${nextTask.effortLabel}` : ""}</p>
           <h2 id="dashboard-next-title">{nextTitle}</h2><p className="sla-muted">{nextInfo}</p></div>
-        <div className="sla-next-photo" aria-hidden="true"><Image src="/editorial/starter-kit.webp" alt="" fill sizes="(max-width: 630px) 76px, 144px" /></div>
+        <div className="sla-selected-art"><ServiceArtwork id={business.id} /></div>
       </div>
       <Action href={taskHref}>{nextTask ? "Start task" : hasCore ? "Open your plan" : "View Blueprint"}</Action>
       {hasCore && <div className="sla-dashboard-progress">
