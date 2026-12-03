@@ -36,7 +36,9 @@ export function Navbar({ profile, email, name }: { profile: AccessProfile; email
     };
   }, [path]);
 
-  const current = path === "/dashboard" && hash === "#business-catalog" ? catalog : path;
+  const hasBlueprint = Boolean(profile.selectedBusinessId);
+  const links = hasBlueprint ? primary.filter((item) => item.href !== catalog) : primary;
+  const current = path === "/dashboard" && !hasBlueprint && hash === "#business-catalog" ? catalog : path === "/account/blueprints" ? "/account" : path;
   const label = [...primary, ...secondary].find((item) => item.href === current)?.label ?? "Plans";
   const initials = (name || email || "S").slice(0, 1).toUpperCase();
 
@@ -53,7 +55,7 @@ export function Navbar({ profile, email, name }: { profile: AccessProfile; email
       <BrandBlock href="/dashboard" />
       <nav aria-label="Main navigation">
         <p className="sla-nav-label">Workspace</p>
-        {primary.slice(0, 4).map((item) => itemLink(item))}
+        {links.filter((item) => item.href !== "/account").map((item) => itemLink(item))}
         <p className="sla-nav-label">Operate</p>
         {secondary.map((item) => itemLink(item))}
       </nav>
@@ -69,6 +71,6 @@ export function Navbar({ profile, email, name }: { profile: AccessProfile; email
       <div className="sla-topbar-desktop"><span>Workspace</span><Icon name="chevron" size={14} /><strong>{label}</strong></div>
       <Link href="/account" aria-label="Account settings" className="sla-avatar">{initials}</Link>
     </header>
-    <nav className="sla-bottom-nav" aria-label="Mobile navigation">{primary.map((item) => itemLink(item, true))}</nav>
+    <nav className="sla-bottom-nav" aria-label="Mobile navigation" data-selected={hasBlueprint}>{links.map((item) => itemLink(item, true))}</nav>
   </>;
 }

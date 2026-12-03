@@ -524,42 +524,29 @@ main :is(.border-white\/10,.border-white\/15,.border-white\/20).shadow-card { bo
 .sla-week-terms dd { color: var(--muted); }
 .sla-kpi-label { font-size: 14px; color: var(--text); }
 
-/* Service artwork, and the color that follows each selected Blueprint. */
+/* Service marks and restrained color accents. */
 .sla-service-theme {
-  --service-surface: hsl(var(--service-hue) 64% 89%);
-  --service-edge: hsl(var(--service-hue) 39% 75%);
-  --service-ink: hsl(var(--service-hue) 65% 22%);
-  --service-art-main: hsl(var(--service-hue) 61% 50%);
-  --service-art-dark: hsl(var(--service-hue) 65% 25%);
-  --service-art-light: hsl(var(--service-hue) 71% 72%);
-  --service-art-pale: hsl(var(--service-hue) 67% 92%);
-  --service-action: hsl(var(--service-hue) 65% 30%);
-  --service-action-hover: hsl(var(--service-hue) 65% 24%);
+  --service-surface: hsl(var(--service-hue) 28% 96%);
+  --service-edge: hsl(var(--service-hue) 23% 80%);
+  --service-ink: hsl(var(--service-hue) 42% 27%);
+  --service-graphic: hsl(var(--service-hue) 42% 36%);
+  --service-grid: hsl(var(--service-hue) 30% 44% / .10);
+  --service-action: hsl(var(--service-hue) 46% 29%);
+  --service-action-hover: hsl(var(--service-hue) 46% 23%);
   --service-on-action: #fff;
 }
 :root[data-theme="dark"] .sla-service-theme {
-  --service-surface: hsl(var(--service-hue) 40% 23%);
-  --service-edge: hsl(var(--service-hue) 30% 43%);
-  --service-ink: hsl(var(--service-hue) 72% 88%);
-  --service-art-main: hsl(var(--service-hue) 61% 62%);
-  --service-art-dark: hsl(var(--service-hue) 56% 27%);
-  --service-art-light: hsl(var(--service-hue) 70% 76%);
-  --service-art-pale: hsl(var(--service-hue) 65% 88%);
-  --service-action: hsl(var(--service-hue) 72% 73%);
-  --service-action-hover: hsl(var(--service-hue) 72% 83%);
+  --service-surface: hsl(var(--service-hue) 17% 17%);
+  --service-edge: hsl(var(--service-hue) 23% 34%);
+  --service-ink: hsl(var(--service-hue) 38% 87%);
+  --service-graphic: hsl(var(--service-hue) 43% 73%);
+  --service-grid: hsl(var(--service-hue) 32% 74% / .12);
+  --service-action: hsl(var(--service-hue) 49% 74%);
+  --service-action-hover: hsl(var(--service-hue) 49% 83%);
   --service-on-action: #111827;
 }
-.sla-service-art { overflow: visible; display: block; width: 100%; height: auto; max-height: 100%; }
-.sla-service-art .art-ground { fill: var(--service-art-dark); opacity: .14; }
-.sla-service-art .art-shadow { fill: var(--service-art-dark); opacity: .75; }
-.sla-service-art .art-main { fill: var(--service-art-main); }
-.sla-service-art .art-deep { fill: var(--service-art-dark); }
-.sla-service-art .art-light { fill: var(--service-art-light); }
-.sla-service-art .art-pale { fill: var(--service-art-pale); }
-.sla-service-art .art-white { fill: #f9fcff; }
-.sla-service-art .art-line,.sla-service-art .art-glint { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke: var(--service-art-dark); }
-.sla-service-art .art-glint { stroke: #f9fcff; opacity: .8; }
-.sla-service-art .art-thick { stroke-width: 4; }
+.sla-service-art { display: block; width: 100%; height: auto; max-height: 100%; color: var(--service-graphic); }
+.sla-service-drawing { fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
 
 .sla-brand-mark--new { width: 35px; height: 35px; padding: 0; border: 0; border-radius: 8px; background: none; }
 .sla-brand-mark--new img { width: 100%; height: 100%; }
@@ -573,26 +560,28 @@ main :is(.border-white\/10,.border-white\/15,.border-white\/20).shadow-card { bo
 .sla-store-intro .sla-shortcuts { margin-top: 15px; }
 .sla-service-shortcuts,.sla-featured-rail { display: grid; grid-auto-flow: column; justify-content: start; overflow-x: auto; overscroll-behavior-inline: contain; padding: 4px 3px 12px; gap: 13px; }
 .sla-service-shortcuts { grid-auto-columns: 92px; min-width: 0; }
-.sla-service-shortcuts a { display: grid; align-content: start; justify-items: center; text-align: center; gap: 3px; border-radius: 12px; min-height: 83px; padding: 4px; font-size: 13px; font-weight: 660; line-height: 1.3; }
+.sla-service-shortcuts a { display: grid; align-content: start; justify-items: center; text-align: center; gap: 6px; border-radius: 8px; min-height: 75px; padding: 4px; font-size: 13px; font-weight: 660; line-height: 1.3; }
 .sla-service-shortcuts a:hover { background: var(--hover); color: var(--accent-secondary); }
-.sla-service-shortcuts .sla-service-art { width: 66px; height: 52px; }
+.sla-service-shortcuts .sla-service-art { width: 46px; height: 46px; }
 .sla-featured-services { padding-top: clamp(20px,4vw,52px); }
 .sla-featured-services h2 { letter-spacing: -.04em; font-size: clamp(27px,4.2vw,44px); margin-top: 0; }
 .sla-featured-rail { grid-auto-columns: clamp(240px,72vw,338px); margin: 13px -3px 4px; scroll-snap-type: inline proximity; }
 .sla-featured-rail > li { min-width: 0; list-style: none; scroll-snap-align: start; scroll-margin-inline: 4px; scroll-margin-top: 40px; }
-.sla-service-tile { position: relative; display: grid; grid-template-rows: auto 1fr; width: 100%; height: 271px; overflow: hidden; border-radius: 22px; border: 1px solid var(--service-edge); background: linear-gradient(152deg, var(--service-surface) 22%, color-mix(in srgb,var(--service-surface),var(--service-art-main) 23%) 100%); color: var(--service-ink); padding: 20px 21px 11px; }
-.sla-service-tile h3 { font-size: 25px; margin-bottom: 5px; font-weight: 730; }
-.sla-service-tile p { font-size: 14px; max-width: 23ch; }
-.sla-service-tile > .sla-service-art { align-self: end; justify-self: center; width: min(89%,214px); max-height: 172px; filter: drop-shadow(0 9px 8px #0f1d3c21); }
+.sla-service-tile { position: relative; display: grid; grid-template-rows: auto 1fr; width: 100%; min-height: 238px; overflow: hidden; border-radius: 12px; border: 1px solid var(--service-edge); border-top: 2px solid var(--service-graphic); background: var(--service-surface); color: var(--text); padding: 20px 21px 0; }
+.sla-service-tile::after { content: ""; position: absolute; z-index: 0; pointer-events: none; inset: 43% 0 0 24%; background-image: linear-gradient(var(--service-grid) 1px, transparent 1px), linear-gradient(90deg, var(--service-grid) 1px, transparent 1px); background-size: 16px 16px; mask-image: linear-gradient(132deg, transparent 10%, #000 84%); }
+.sla-service-tile > * { position: relative; z-index: 1; }
+.sla-service-tile h3 { font-size: 25px; margin-bottom: 5px; font-weight: 700; letter-spacing: -.025em; }
+.sla-service-tile p { font-size: 14px; max-width: 26ch; color: var(--muted); }
+.sla-service-tile > .sla-service-art { align-self: end; justify-self: end; width: 118px; height: 118px; }
 .sla-featured-rail > li:target .sla-service-tile { outline: 2px solid var(--service-ink); outline-offset: -3px; }
 .sla-work-spotlight { display: grid; align-items: center; grid-template-columns: minmax(0,1fr) minmax(0,1.2fr); gap: clamp(18px,4vw,44px); }
 .sla-work-spotlight .sla-muted { max-width: 42ch; }
 .sla-store .sla-first-move { margin-top: 23px; }
 
 .sla-business-card.sla-service-theme { padding: 0 0 12px; overflow: hidden; gap: 10px; }
-.sla-business-card.sla-service-theme .sla-business-card-head { display: grid; align-items: start; grid-template-columns: minmax(0,1fr) clamp(73px,24%,99px); padding: 16px 15px; gap: 8px; background: var(--service-surface); color: var(--service-ink); }
+.sla-business-card.sla-service-theme .sla-business-card-head { display: grid; align-items: start; grid-template-columns: minmax(0,1fr) 52px; padding: 16px 15px; gap: 12px; border-top: 2px solid var(--service-graphic); background: var(--service-surface); color: var(--text); }
 .sla-business-card-head h3 { font-size: clamp(17px,2.1vw,22px); margin: 0 0 4px; }
-.sla-business-card-head p { font-size: 13px; line-height: 1.5; }
+.sla-business-card-head p { font-size: 14px; line-height: 1.45; color: var(--muted); }
 .sla-business-card-head .sla-badge { margin-top: 6px; }
 .sla-business-card-head .sla-service-art { align-self: center; }
 .sla-business-card.sla-service-theme > :not(.sla-business-card-head) { margin-inline: 14px; }
@@ -602,18 +591,20 @@ main :is(.border-white\/10,.border-white\/15,.border-white\/20).shadow-card { bo
 .sla-selected-service,.sla-blueprint-service { --primary: var(--service-action); --primary-hover: var(--service-action-hover); --on-primary: var(--service-on-action); }
 .sla-selected-service.sla-dashboard-next { border-top-color: var(--service-action); }
 .sla-selected-service .sla-eyebrow, .sla-blueprint-service .sla-blueprint-header .sla-eyebrow { color: var(--service-ink); }
-.sla-next-visual,.sla-blueprint-brand { display: grid; grid-template-columns: minmax(0,1fr) min(26%,124px); align-items: center; gap: clamp(9px,3vw,24px); }
-.sla-selected-art { background: var(--service-surface); border: 1px solid var(--service-edge); border-radius: 12px; padding: 4px; }
-.sla-blueprint-service .sla-blueprint-header { background: var(--service-surface); border-color: var(--service-edge); }
-.sla-blueprint-brand h1 { color: var(--service-ink); }
-.sla-blueprint-brand .sla-service-art { justify-self: end; width: min(100%,110px); }
+.sla-next-visual,.sla-blueprint-brand { display: grid; grid-template-columns: minmax(0,1fr) min(20%,68px); align-items: center; gap: clamp(9px,3vw,24px); }
+.sla-selected-art { background: var(--service-surface); border: 1px solid var(--service-edge); border-radius: 8px; padding: 7px; }
+.sla-blueprint-service .sla-blueprint-header { background: var(--panel); border-color: var(--border); border-inline-start: 3px solid var(--service-graphic); }
+.sla-blueprint-brand h1 { color: var(--text); }
+.sla-blueprint-brand .sla-service-art { justify-self: end; width: min(100%,62px); }
 @media (max-width: 800px) {
   .sla-work-spotlight { grid-template-columns: minmax(0,1fr); }
   .sla-work-spotlight .sla-product-preview { width: 100%; }
 }
 @media (max-width: 630px) {
   .sla-service-shortcuts { grid-auto-columns: 82px; gap: 8px; }
-  .sla-service-shortcuts a { min-height: 82px; }
-  .sla-next-visual,.sla-blueprint-brand { grid-template-columns: minmax(0,1fr) min(23%,80px); }
+  .sla-service-shortcuts a { min-height: 72px; }
+  .sla-next-visual,.sla-blueprint-brand { grid-template-columns: minmax(0,1fr) min(20%,62px); }
   .sla-featured-rail { gap: 9px; }
 }
+
+.sla-bottom-nav[data-selected="true"] { grid-template-columns: repeat(4,minmax(0,1fr)); }

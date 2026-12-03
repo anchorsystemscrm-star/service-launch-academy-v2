@@ -35,7 +35,7 @@ import {
   getBusinessById,
   milestoneTemplate
 } from "@/utils/benchmarks";
-import { useAccessProfile, useActiveBlueprint, useBlueprintProgress, useBlueprintTaskOutputState, useBusinessPanel } from "@/utils/storage";
+import { useAccessProfile, useBlueprintProgress, useBlueprintTaskOutputState, useBusinessPanel } from "@/utils/storage";
 
 const tabs = [
   { id: "plan", label: "Your tasks", minTier: "core" },
@@ -49,7 +49,6 @@ const tabs = [
 
 function BlueprintWorkspace({ businessId, profile }: { businessId: string; profile: AccessProfile }) {
   const requestedTask = useSearchParams().get("task");
-  const { activeBlueprintId, setActiveBlueprintId } = useActiveBlueprint();
   const business = getBusinessById(businessId);
 
   if (!business) {
@@ -66,7 +65,6 @@ function BlueprintWorkspace({ businessId, profile }: { businessId: string; profi
 
   const phases = buildBlueprint(activeBusiness);
   const scripts = buildScripts(activeBusiness);
-  const isActive = activeBlueprintId === activeBusiness.id;
   const hasCoreAccess = hasTierAccess(profile.tier, "core");
   const hasProAccess = hasTierAccess(profile.tier, "pro");
   const canAccessSystems = hasTierAccess(profile.tier, "elite");
@@ -207,7 +205,7 @@ function BlueprintWorkspace({ businessId, profile }: { businessId: string; profi
         <>
           <details className="sla-card sla-blueprint-tools">
             <summary>Plan settings <Icon name="chevron" size={16} /></summary>
-            <button type="button" role="switch" aria-checked={isActive} className="sla-button sla-button--secondary" onClick={() => setActiveBlueprintId(isActive ? null : activeBusiness.id)}>{isActive ? "Active Blueprint" : "Set as active Blueprint"}</button>
+            <Action href="/account#blueprint-settings" variant="secondary">Blueprint settings</Action>
           </details>
           {renderPreviewExperience()}
         </>
@@ -282,7 +280,7 @@ function BlueprintWorkspace({ businessId, profile }: { businessId: string; profi
               )
             ))}
           </div>
-            <div className="sla-shortcuts mt-2"><button type="button" role="switch" aria-checked={isActive} className="sla-button sla-button--secondary" onClick={() => setActiveBlueprintId(isActive ? null : activeBusiness.id)}>{isActive ? "Active Blueprint" : "Set as active Blueprint"}</button></div>
+            <div className="sla-shortcuts mt-2"><Action href="/account#blueprint-settings" variant="secondary">Blueprint settings</Action></div>
           </details>}
 
           {activeTab === "plan" && (

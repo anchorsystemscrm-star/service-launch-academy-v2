@@ -47,6 +47,10 @@ export default function AccountPage() {
     <PageHeading eyebrow="Settings" title="Your account" description="Change how the site looks and manage your profile." />
     <section className="sla-card sla-account-section"><span className="sla-section-icon"><Icon name="user" /></span><div><h2>Profile</h2><dl><dt>Email address</dt><dd>{email || "Unavailable"}</dd>{name && <><dt>Name</dt><dd>{name}</dd></>}</dl></div></section>
     <AppearanceSettings />
+    {business && <section id="blueprint-settings" className="sla-card sla-account-section">
+      <span className="sla-section-icon"><Icon name="blueprint" /></span>
+      <div><h2>Your Blueprint</h2><p className="sla-muted">Current plan: {business.name}</p><Action href="/account/blueprints" variant="secondary">Change Blueprint</Action></div>
+    </section>}
     {business && <AccountBusinessName key={business.id} business={business} />}
     <section className="sla-card sla-account-section"><span className="sla-section-icon"><Icon name="card" /></span><div><h2>Subscription</h2><p className="sla-muted">Current access · {tierLabels[profile.tier]}</p><Action href="/pricing" variant="secondary">Compare plans</Action></div></section>
     <section className="sla-card sla-account-section"><span className="sla-section-icon"><Icon name="briefcase" /></span><div><h2>Workspace</h2><p className="sla-muted">Open your business notes or see this week’s progress.</p><div className="sla-shortcuts"><Action href="/business" variant="secondary">Business workspace</Action><Action href="/benchmarks" variant="secondary">Weekly progress</Action></div></div></section>
