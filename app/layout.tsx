@@ -3,9 +3,10 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./design.css";
 
+import { appearanceBoot } from "@/utils/appearance";
 import { AppShell } from "@/components/AppShell";
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#f8f7f3" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export const metadata: Metadata = {
   title: "Service Launch Academy",
@@ -14,7 +15,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" >
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: appearanceBoot }} />
+      </head>
       <body className="min-h-screen max-w-full overflow-x-hidden antialiased">
         <AppShell>{children}</AppShell>
       </body>

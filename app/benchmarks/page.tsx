@@ -23,14 +23,30 @@ function BenchmarksWorkspace({ businessId }: { businessId: string }) {
   const currentPhase = buildBlueprint(business).find((phase) => phase.title === trackStatus.phaseTitle);
 
   return <div className="sla-page-stack">
-    <PageHeading eyebrow="Operate" title="Benchmarks" description={`${business.name} · ${trackStatus.phaseTitle}`} />
+    <PageHeading title="Weekly progress" description={business.name} />
     <section className="sla-card sla-kpi-board">
-      <div className="sla-section-heading"><div><h2>Weekly KPI snapshot</h2><p className="sla-muted">Update the latest figures for your business.</p></div><span className={trackStatus.onTrack ? "sla-badge" : "sla-badge sla-badge--warning"}>{trackStatus.onTrack ? "On track" : "Below target"}</span></div>
+      <div className="sla-section-heading"><div><h2>What happened this week?</h2><p className="sla-muted">Start with these three numbers. Zero is fine when you’re starting out.</p></div></div>
       <KPIInputs value={kpis} onChange={setKpis} />
-      <div className="sla-kpi-guidance"><Icon name="chart" size={19} /><div><strong>Phase targets</strong><p className="sla-muted">{trackStatus.summary}</p>{currentPhase && <details><summary>See suggested actions</summary><ul>{currentPhase.tasks.slice(0, 3).map((task) => <li key={task}>{task}</li>)}</ul></details>}</div></div>
+      <details className="sla-week-terms">
+        <summary>Compare with weekly goals</summary>
+        <div className="sla-kpi-guidance"><Icon name="chart" size={19} /><div>
+          <strong>{trackStatus.score} of 4 suggested goals reached</strong>
+          <p className="sla-muted">These are guideposts for your current stage, not a grade.</p>
+          {currentPhase && <details><summary>What to try next</summary><ul>{currentPhase.tasks.slice(0, 3).map((task) => <li key={task}>{task}</li>)}</ul></details>}
+        </div></div>
+      </details>
+      <details className="sla-week-terms">
+        <summary>Business words you’ll hear</summary>
+        <dl>
+          <div><dt>Lead</dt><dd>Someone who might hire you.</dd></div>
+          <div><dt>Quote or estimate</dt><dd>The price you give someone before they book.</dd></div>
+          <div><dt>KPI, or key performance indicator</dt><dd>A number you track to see how your business is doing, like jobs booked.</dd></div>
+          <div><dt>Benchmark</dt><dd>A goal or reference point you compare your numbers with.</dd></div>
+        </dl>
+      </details>
     </section>
     <section className="sla-card sla-week-timeline">
-      <div className="sla-section-heading"><h2>Launch milestones</h2><span className="sla-badge">{completedWeeks}/13 complete</span></div>
+      <div className="sla-section-heading"><h2>Weeks you’ve finished</h2><span className="sla-badge">{completedWeeks}/13 complete</span></div>
       <ol>{milestoneTemplate.map((milestone, index) => <li key={milestone} data-done={Boolean(progress[index])}><span className="sla-phase-icon">{progress[index] ? <Icon name="check" size={15} /> : index + 1}</span><span>{milestone}</span></li>)}</ol>
     </section>
   </div>;
@@ -45,13 +61,13 @@ export default function BenchmarksPage() {
     return (
       <div className="mx-auto max-w-5xl animate-fade-up">
         <LockedFeatureCard
-          title="Benchmarks unlock with Core"
+          title="Track your week with Core"
           requiredTier="core"
-          description="Preview is for exploring service opportunities. KPI tracking, on-track indicators, and weekly scorecards unlock in Core."
+          description="Preview lets you explore plans. Core lets you keep track of estimates, jobs, and money earned."
           bullets={[
-            "Weekly lead, quote, jobs won, revenue, and review tracking",
-            "Phase-aware benchmark targets and on-track status",
-            "Timeline visibility to keep launch execution disciplined"
+            "See how many people asked about your work",
+            "Record estimates and jobs booked",
+            "Compare your progress with suggested weekly goals"
           ]}
           ctaHref={getCheckoutHref("core")}
         />
@@ -62,9 +78,9 @@ export default function BenchmarksPage() {
   if (!business) {
     return (
       <WorkspaceSelectionEmptyState
-        eyebrow="Benchmarks"
-        title="Choose a business before tracking KPI progress"
-        description="Benchmark data is now isolated per account and per selected business. Pick a service from Dashboard first so this page tracks your own leads, quotes, jobs, revenue, and reviews."
+        eyebrow="Weekly progress"
+        title="Pick a service before tracking your week"
+        description="Choose a service on Home first. Then you can record estimates and jobs for that business."
       />
     );
   }

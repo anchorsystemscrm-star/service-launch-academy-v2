@@ -442,16 +442,16 @@ function BlueprintWorkspace({ businessId, profile }: { businessId: string; profi
           {activeTab === "growth" && (
             <div className="mt-6 grid gap-6">
               <section className="w-full max-w-full overflow-hidden rounded-[24px] border border-white/10 bg-white/5 p-5">
-                <h3 className="text-lg font-semibold text-white">Customer acquisition</h3>
+                <h3 className="text-lg font-semibold text-white">Finding customers</h3>
                 <div className="mt-4 grid gap-4 lg:grid-cols-2">
                   {[
-                    { title: "Best first lead sources", items: activeBusiness.acquisitionPlan.bestFirstLeadSources },
+                    { title: "Where to find your first customers", items: activeBusiness.acquisitionPlan.bestFirstLeadSources },
                     { title: "Online sources", items: activeBusiness.acquisitionPlan.onlineSources },
                     { title: "Offline sources", items: activeBusiness.acquisitionPlan.offlineSources },
-                    { title: "Local outreach ideas", items: activeBusiness.acquisitionPlan.localOutreachIdeas },
+                    { title: "Ways to meet local customers", items: activeBusiness.acquisitionPlan.localOutreachIdeas },
                     { title: "Referral ideas", items: activeBusiness.acquisitionPlan.referralIdeas },
                     { title: "Neighborhood marketing", items: activeBusiness.acquisitionPlan.neighborhoodMarketingIdeas },
-                    { title: "Social proof ideas", items: activeBusiness.acquisitionPlan.socialProofIdeas },
+                    { title: "Ways to show people your work", items: activeBusiness.acquisitionPlan.socialProofIdeas },
                     { title: "Before / after content", items: activeBusiness.acquisitionPlan.beforeAfterContentIdeas }
                   ].map(({ title, items }) => (
                     <div key={title} className="w-full max-w-full overflow-hidden rounded-[20px] border border-white/10 bg-slate-950/40 p-4">
@@ -621,7 +621,7 @@ function BlueprintWorkspace({ businessId, profile }: { businessId: string; profi
               <div className="grid gap-3 md:grid-cols-2">
                 {[
                   {
-                    title: "Pipeline",
+                    title: "From first message to booked job",
                     body: "New Lead → Contacted → Quote Sent → Won/Lost. Keep every opportunity visible."
                   },
                   {

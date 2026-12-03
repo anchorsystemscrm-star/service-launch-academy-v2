@@ -349,7 +349,7 @@ export function BusinessWorkspace({
           <div className="flex w-full max-w-full flex-wrap gap-2 lg:w-auto">
             <QuickActionButton label="Edit Pricing" onClick={() => jumpTo("offer-pricing")} />
             <QuickActionButton label="Update Offer" onClick={() => jumpTo("offer-pricing")} />
-            <QuickActionButton label="Add Lead Source" onClick={() => jumpTo("lead-flow")} />
+            <QuickActionButton label="Add a way to find customers" onClick={() => jumpTo("lead-flow")} />
             <QuickActionButton label="Update Target Customer" onClick={() => jumpTo("market-notes")} />
             <QuickActionButton label="Add Sales Notes" onClick={() => jumpTo("lead-flow")} />
             <Link
@@ -561,8 +561,8 @@ export function BusinessWorkspace({
         <Section
           id="lead-flow"
           title="Lead Flow + Sales Process"
-          description="Keep the pipeline simple. Track lead sources, how people book, and how you move them from inquiry to sold work."
-          helper="Use Blueprint guidance or AI Coach to draft this section. The stats below come from Benchmarks, but the actual sales process notes are yours to build."
+          description="Write down how people hear about you, ask for a price, and book a job."
+          helper="Use Blueprint guidance or AI Coach to draft this section. The numbers below come from Weekly progress. Add your own notes here."
         >
           <SuggestionBlock
             title="Reference lead and sales direction"
@@ -584,14 +584,14 @@ export function BusinessWorkspace({
 
           <div className="mt-4 grid gap-4">
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <StatCard label="Leads" value={panel.leads} hint="From Benchmarks" />
-              <StatCard label="Quoted" value={panel.quoted} hint="From Benchmarks" />
-              <StatCard label="Booked" value={panel.booked} hint="From Benchmarks" />
-              <StatCard label="Completed" value={panel.completed} hint="From Benchmarks" />
+              <StatCard label="People interested" value={panel.leads} hint="From Weekly progress" />
+              <StatCard label="Quoted" value={panel.quoted} hint="From Weekly progress" />
+              <StatCard label="Booked" value={panel.booked} hint="From Weekly progress" />
+              <StatCard label="Completed" value={panel.completed} hint="From Weekly progress" />
             </div>
             <div className="grid gap-4 xl:grid-cols-2">
               <TextAreaField
-                label="Lead Source Plan"
+                label="Where customers find you"
                 value={panel.leadSourcePlan}
                 placeholder="List the first channels that should produce real leads."
                 rows={4}

@@ -106,7 +106,7 @@ function AICoachWorkspace({ businessId }: { businessId: string }) {
       locked: !canUseCoachMode(profile.tier, "marketing")
     },
     {
-      label: "SOP Builder",
+      label: "Write a work checklist",
       mode: "sop" as const,
       prompt: `Build an intake-to-invoice SOP for my ${activeBusiness.name} business.`,
       locked: !canUseCoachMode(profile.tier, "sop")
@@ -610,7 +610,7 @@ function AICoachWorkspace({ businessId }: { businessId: string }) {
                 <div className="rounded-[22px] border border-accent/20 bg-accent/5 p-4">
                   <p className="text-sm font-semibold text-white">Elite unlocks advanced planning + image generation</p>
                   <p className="mt-2 text-sm leading-6 text-muted">
-                    Use Elite for marketing plans, SOP builders, logo concepts, flyer directions, truck wraps, and other higher-leverage assets.
+                    Elite can help with marketing plans, work checklists, logos, and flyers.
                   </p>
                 </div>
               ) : null}
@@ -637,7 +637,7 @@ export default function AICoachPage() {
           bullets={[
             "Build structured pricing for your selected service",
             "Generate scripts and checklists based on your actual business workspace",
-            "Use Elite to unlock SOP planning, marketing strategy, and image generation"
+            "Use Elite for work checklists, marketing plans, and image creation"
           ]}
           ctaHref={getCheckoutHref("pro")}
         />

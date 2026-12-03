@@ -5,9 +5,9 @@ import { Action, Icon } from "./Ui";
 
 const plans = [
   { tier: "preview", price: "Free", intro: "Find the right service business.", items: [`Explore ${businesses.length} service businesses`, "Compare startup costs and demand", "Preview Blueprint guidance"] },
-  { tier: "core", price: "$97", intro: "Build with a clear launch plan.", items: ["Everything in Preview", "Full Blueprint and weekly tasks", "Setup, pricing and operating guidance", "Business workspace and benchmarks"] },
+  { tier: "core", price: "$97", intro: "Build with a clear launch plan.", items: ["Everything in Preview", "Full Blueprint and weekly tasks", "Setup, pricing and operating guidance", "Business notes and weekly progress"] },
   { tier: "pro", price: "$197", intro: "Work through decisions with AI.", items: ["Everything in Core", "AI Business Coach", "Pricing, scripts and checklists", "Follow-up plans and saved outputs"] },
-  { tier: "elite", price: "$497", intro: "Develop repeatable operations.", items: ["Everything in Pro", "Advanced workflow guidance", "AI marketing and SOP planning", "AI image generation"] }
+  { tier: "elite", price: "$497", intro: "Develop repeatable operations.", items: ["Everything in Pro", "Advanced workflow guidance", "AI marketing and step-by-step work guides", "AI image generation"] }
 ] as const;
 
 export function PricingPageContent({ focusedPlan = "pro", currentTier = "preview", signedIn = false, compact = false }: {

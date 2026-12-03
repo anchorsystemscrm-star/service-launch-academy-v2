@@ -573,7 +573,7 @@ export function MobileBlueprintFocus({
                   onClick: () => dismissCelebration("full")
                 },
                 {
-                  label: "View Benchmarks",
+                  label: "See weekly progress",
                   href: "/benchmarks"
                 },
                 ...(hasProAccess

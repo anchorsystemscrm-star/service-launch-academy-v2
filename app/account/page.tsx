@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import type { Business } from "@/types/business";
 import { defaultKpiData, getBusinessById } from "@/utils/benchmarks";
+import { AppearanceSettings } from "@/components/AppearanceSettings";
 import { useAccount } from "@/components/AppShell";
 import { SignOutButton } from "@/components/SignOutButton";
 import { Action, Icon, PageHeading } from "@/components/Ui";
@@ -43,11 +44,12 @@ export default function AccountPage() {
   const { profile } = useAccessProfile();
   const business = getBusinessById(profile.selectedBusinessId);
   return <div className="sla-page-stack sla-account-page">
-    <PageHeading eyebrow="Settings" title="Your account" description="Account details, subscription and workspace access." />
+    <PageHeading eyebrow="Settings" title="Your account" description="Change how the site looks and manage your profile." />
     <section className="sla-card sla-account-section"><span className="sla-section-icon"><Icon name="user" /></span><div><h2>Profile</h2><dl><dt>Email address</dt><dd>{email || "Unavailable"}</dd>{name && <><dt>Name</dt><dd>{name}</dd></>}</dl></div></section>
+    <AppearanceSettings />
     {business && <AccountBusinessName key={business.id} business={business} />}
     <section className="sla-card sla-account-section"><span className="sla-section-icon"><Icon name="card" /></span><div><h2>Subscription</h2><p className="sla-muted">Current access · {tierLabels[profile.tier]}</p><Action href="/pricing" variant="secondary">Compare plans</Action></div></section>
-    <section className="sla-card sla-account-section"><span className="sla-section-icon"><Icon name="briefcase" /></span><div><h2>Workspace</h2><p className="sla-muted">Open the planning workspace or review your weekly benchmarks.</p><div className="sla-shortcuts"><Action href="/business" variant="secondary">Business workspace</Action><Action href="/benchmarks" variant="secondary">Benchmarks</Action></div></div></section>
+    <section className="sla-card sla-account-section"><span className="sla-section-icon"><Icon name="briefcase" /></span><div><h2>Workspace</h2><p className="sla-muted">Open your business notes or see this week’s progress.</p><div className="sla-shortcuts"><Action href="/business" variant="secondary">Business workspace</Action><Action href="/benchmarks" variant="secondary">Weekly progress</Action></div></div></section>
     <section className="sla-card sla-account-section"><span className="sla-section-icon"><Icon name="lock" /></span><div><h2>Session</h2><p className="sla-muted">Signing out clears workspace data stored in this browser. Account data saved in the cloud, where available, is retained.</p><SignOutButton /></div></section>
   </div>;
 }

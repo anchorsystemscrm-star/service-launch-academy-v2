@@ -18,7 +18,7 @@ const primary: { href: string; label: string; mobile: string; icon: IconName }[]
 ];
 const secondary: { href: string; label: string; icon: IconName }[] = [
   { href: "/business", label: "Business Workspace", icon: "briefcase" },
-  { href: "/benchmarks", label: "Benchmarks", icon: "chart" }
+  { href: "/benchmarks", label: "Weekly progress", icon: "chart" }
 ];
 
 export function Navbar({ profile, email, name }: { profile: AccessProfile; email: string; name: string }) {
