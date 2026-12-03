@@ -26,6 +26,7 @@ import {
 import {
   buildBlueprint,
   buildScripts,
+  defaultKpiData,
   formatWeekLabel,
   executionStageWeekMap,
   weekGroups,
@@ -35,7 +36,7 @@ import {
   getBusinessById,
   milestoneTemplate
 } from "@/utils/benchmarks";
-import { useAccessProfile, useActiveBlueprint, useBlueprintProgress, useBlueprintTaskOutputState } from "@/utils/storage";
+import { useAccessProfile, useActiveBlueprint, useBlueprintProgress, useBlueprintTaskOutputState, useBusinessPanel } from "@/utils/storage";
 
 const tabs = [
   { id: "plan", label: "Launch Blueprint", minTier: "core" },
@@ -59,6 +60,8 @@ function BlueprintWorkspace({ businessId, profile }: { businessId: string; profi
   const activeBusiness = business;
 
   const { progress, taskProgress, setWeekComplete, setTaskComplete } = useBlueprintProgress(activeBusiness.id, activeBusiness.executionPlan);
+  const { panel } = useBusinessPanel(activeBusiness, progress, taskProgress, defaultKpiData);
+  const businessName = panel.businessName.trim();
   const { outputMap: taskOutputMap, setTaskHasOutput } = useBlueprintTaskOutputState(activeBusiness.id);
   const [activeTab, setActiveTab] = useState<(typeof tabs)[number]["id"]>("plan");
 
@@ -195,7 +198,7 @@ function BlueprintWorkspace({ businessId, profile }: { businessId: string; profi
   return (
     <div className="mx-auto w-full max-w-7xl overflow-x-hidden animate-fade-up">
       <section className="sla-card sla-blueprint-header">
-        <div><p className="sla-eyebrow">My Blueprint</p><h1>{activeBusiness.name}</h1><p className="sla-muted">{currentPhase?.title ?? "90-day launch plan"} · {currentWeekLabel}</p></div>
+        <div><p className="sla-eyebrow">My Blueprint</p><h1>{businessName || activeBusiness.name}</h1><p className="sla-muted">{businessName ? `${activeBusiness.name} · ` : ""}{currentPhase?.title ?? "90-day launch plan"} · {currentWeekLabel}</p></div>
         <div className="sla-blueprint-progress"><div><strong>{checklistStats.percentage}% complete</strong><span>{checklistStats.completed}/{checklistStats.total} tasks</span></div><ProgressBar value={checklistStats.percentage} /></div>
         <div className="sla-shortcuts">
           {hasCoreAccess && currentTaskId && <Action href={taskHref(currentTaskId)}>Continue Blueprint</Action>}

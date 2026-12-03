@@ -1,10 +1,10 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useAccount } from "@/components/AppShell";
 import { BusinessCard } from "@/components/BusinessCard";
+import { MilestoneCard } from "@/components/MilestoneCard";
 import { Action, Icon, PageHeading } from "@/components/Ui";
 import { businessTagLabels, businesses } from "@/data/businesses";
 import type { Business, SubscriptionTier } from "@/types/business";
@@ -15,10 +15,41 @@ import { useAccessProfile, useActiveBlueprint, useBlueprintProgress, useBusiness
 const filterIds = ["low2k", "low5k", "low10k", "solo", "crew", "high", "indoor", "outdoor", "mobile", "beginner", "recurring", "seasonal"] as const;
 const prompts = ["What should I focus on this week?", "How should I price my services?", "How do I get my first customer?"];
 
-function LaunchDashboard({ business, tier, isActive }: { business: Business; tier: SubscriptionTier; isActive: boolean }) {
+function LaunchDashboard({ business, tier, isActive, promptName, onFinishNaming }: { business: Business; tier: SubscriptionTier; isActive: boolean; promptName: boolean; onFinishNaming: () => void }) {
   const { progress, taskProgress } = useBlueprintProgress(business.id, business.executionPlan);
   const { kpis } = useKpiState(business.id, defaultKpiData);
-  const { panel } = useBusinessPanel(business, progress, taskProgress, kpis);
+  const { panel, setField, hydrated } = useBusinessPanel(business, progress, taskProgress, kpis);
+  const [editing, setEditing] = useState(false);
+  const [nameDraft, setNameDraft] = useState("");
+  const identityHeading = useRef<HTMLHeadingElement>(null);
+  const dashboardHeading = useRef<HTMLDivElement>(null);
+  const businessName = panel.businessName.trim();
+  const naming = editing || (promptName && hydrated);
+
+  useEffect(() => {
+    if (naming && hydrated) identityHeading.current?.focus();
+  }, [naming, hydrated]);
+
+  function editName() {
+    setNameDraft(businessName);
+    setEditing(true);
+  }
+
+  function closeNaming() {
+    setNameDraft("");
+    setEditing(false);
+    onFinishNaming();
+    requestAnimationFrame(() => dashboardHeading.current?.focus());
+  }
+
+  function saveName(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!hydrated) return;
+    const clean = (editing ? nameDraft : nameDraft || businessName).trim().replace(/\s+/g, " ").slice(0, 60);
+    if (!clean && !editing) return;
+    setField("businessName", clean);
+    closeNaming();
+  }
   const setup = getBusinessSetupStrength(panel);
   const recommendations = getDashboardAIRecommendations(panel, kpis);
   const stats = getChecklistCompletion(taskProgress);
@@ -30,10 +61,21 @@ function LaunchDashboard({ business, tier, isActive }: { business: Business; tie
   const taskHref = next && !next.completed && hasCore ? `/blueprint?task=${encodeURIComponent(business.executionPlan[next.stageIndex].checklist[next.taskIndex].id)}#roadmap` : "/blueprint";
 
   return <>
+    <div ref={dashboardHeading} tabIndex={-1} aria-label="Business dashboard"><PageHeading eyebrow="Your business" title={businessName || business.name} description={businessName ? `${business.name} Blueprint · Your private workspace` : "Make this plan yours, then take it one step at a time."} action={!naming && hydrated ? <button type="button" className="sla-button sla-button--secondary" onClick={editName}>{businessName ? "Edit business name" : "Name your business"}</button> : undefined} /></div>
+    {naming && <form className="sla-card sla-identity" onSubmit={saveName} aria-labelledby="business-name-heading">
+      <div className="sla-section-icon"><Icon name="briefcase" /></div>
+      <div><h2 id="business-name-heading" ref={identityHeading} tabIndex={-1}>What should we call your business?</h2>
+        <p className="sla-muted">A working name is fine. You can change it anytime, and it stays in this browser.</p>
+        <div className="sla-identity-fields"><label htmlFor="working-business-name">Business name<input id="working-business-name" name="working-business-name" type="text" autoComplete="off" maxLength={60} value={editing ? nameDraft : nameDraft || businessName} onChange={(event) => { setNameDraft(event.target.value); setEditing(true); }} placeholder="e.g. Weekend Shine" /></label>
+          <button type="submit" className="sla-button sla-button--primary" disabled={!editing && !businessName}>Save name</button>
+          <button type="button" className="sla-button sla-button--secondary" onClick={closeNaming}>{businessName ? "Cancel" : "Skip for now"}</button>
+        </div>
+      </div>
+    </form>}
     <section className="sla-launch-hero">
       <div className="sla-launch-copy">
         <p className="sla-eyebrow"><Icon name="blueprint" size={16} />{isActive ? "Active blueprint" : "Your selected blueprint"}</p>
-        <h2>{business.name}</h2>
+        <h2>{businessName ? "Your launch plan" : "Your Blueprint"}</h2>
         <p className="sla-muted">{phase.title} · {next?.weekLabel ?? "Week 1"}</p>
         <Action href="/blueprint">{hasCore ? "Continue Blueprint" : "View Blueprint"}</Action>
       </div>
@@ -74,6 +116,7 @@ function LaunchDashboard({ business, tier, isActive }: { business: Business; tie
         <Action href={hasCoach ? "/ai-coach" : "/pricing?plan=pro"} variant="secondary">{hasCoach ? "Ask AI Coach" : "Explore Pro"}</Action>
       </section>
     </div>
+    {hasCore && <MilestoneCard tasks={stats.completed} total={stats.total} firstWeekDone={Boolean(progress[0])} weeks={progress.filter(Boolean).length} />}
     <div className="sla-dashboard-support">
       <section className="sla-card"><div className="sla-section-heading"><h2>Business workspace</h2><Icon name="briefcase" size={18} /></div><p className="sla-muted">{hasCore ? `${setup.completed} of ${setup.total} setup items recorded` : "Available with Core"}</p><Action href="/business" variant="quiet">Open workspace</Action></section>
       <section className="sla-card"><div className="sla-section-heading"><h2>Weekly benchmarks</h2><Icon name="chart" size={18} /></div><p className="sla-muted">{hasCore ? `${kpis.leads} leads · ${kpis.quotes} quotes · ${kpis.jobs} jobs won` : "Available with Core"}</p><Action href="/benchmarks" variant="quiet">View benchmarks</Action></section>
@@ -83,27 +126,27 @@ function LaunchDashboard({ business, tier, isActive }: { business: Business; tie
 }
 
 export default function DashboardPage() {
-  const router = useRouter();
   const { name } = useAccount();
   const { profile, setSelectedBusinessId } = useAccessProfile();
   const { activeBlueprintId } = useActiveBlueprint();
   const [query, setQuery] = useState("");
+  const [namingBusiness, setNamingBusiness] = useState<string | null>(null);
   const [filters, setFilters] = useState<string[]>([]);
   const selected = getBusinessById(profile.selectedBusinessId);
   const matches = filterBusinesses(businesses, query, filters);
 
   function selectBusiness(id: string) {
     setSelectedBusinessId(id);
-    router.push("/blueprint");
+    setNamingBusiness(id);
   }
 
   return <div className="sla-page-stack">
-    <PageHeading eyebrow="Your workspace" title={name ? `Welcome, ${name.split(/\s+/)[0]}` : "Welcome to your dashboard"} description="Let’s keep building your business." />
-    {selected ? <LaunchDashboard key={selected.id} business={selected} tier={profile.tier} isActive={activeBlueprintId === selected.id} /> :
+    {selected ? <LaunchDashboard key={selected.id} business={selected} tier={profile.tier} isActive={activeBlueprintId === selected.id} promptName={namingBusiness === selected.id} onFinishNaming={() => setNamingBusiness(null)} /> : <>
+      <PageHeading eyebrow="Your workspace" title={name ? `Welcome, ${name.split(/\s+/)[0]}` : "Welcome to your dashboard"} description="Pick a service idea and make it yours." />
       <section className="sla-launch-hero">
         <div className="sla-launch-copy"><p className="sla-eyebrow"><Icon name="blueprint" size={16} /> Get started</p><h2>Choose your business</h2><p className="sla-muted">Compare service ideas, preview a Blueprint and choose what you want to build.</p><Action href="#business-catalog">Explore businesses</Action></div>
-        <ol className="sla-onboarding-steps"><li><span>1</span>Explore the library</li><li><span>2</span>Choose a Blueprint</li><li><span>3</span>Start your first task</li></ol>
-      </section>}
+        <ol className="sla-onboarding-steps"><li><span>1</span>Choose a service</li><li><span>2</span>Name your business</li><li><span>3</span>Try your first task</li></ol>
+      </section></>}
     <section id="business-catalog" className="sla-catalog">
       <div className="sla-section-heading"><div><p className="sla-eyebrow">Resources</p><h2>Business library</h2><p className="sla-muted">Compare {businesses.length} service Blueprints and choose one to explore.</p></div></div>
       <div className="sla-catalog-controls">
@@ -111,7 +154,7 @@ export default function DashboardPage() {
         <details className="sla-filters"><summary><Icon name="filter" size={17} /> Filters{filters.length ? ` (${filters.length})` : ""}</summary><div className="sla-filter-options">{filterIds.map((id) => <button type="button" key={id} aria-pressed={filters.includes(id)} onClick={() => setFilters((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])}>{businessTagLabels[id]}</button>)}{filters.length > 0 && <button type="button" onClick={() => setFilters([])}>Clear filters</button>}</div></details>
       </div>
       <p className="sla-results" aria-live="polite">{matches.length} {matches.length === 1 ? "business" : "businesses"}</p>
-      {matches.length ? <div className="sla-catalog-grid">{matches.map((candidate) => <BusinessCard key={candidate.id} business={candidate} tagLabels={businessTagLabels} onSelect={selectBusiness} tier={profile.tier} isActiveBlueprint={activeBlueprintId === candidate.id} />)}</div> : <div className="sla-card sla-empty"><Icon name="search" /><h3>No businesses found</h3><p className="sla-muted">Try a different name or clear your filters.</p></div>}
+      {matches.length ? <div className="sla-catalog-grid">{matches.map((candidate) => <BusinessCard key={candidate.id} business={candidate} tagLabels={businessTagLabels} onSelect={selectBusiness} isActiveBlueprint={activeBlueprintId === candidate.id} />)}</div> : <div className="sla-card sla-empty"><Icon name="search" /><h3>No businesses found</h3><p className="sla-muted">Try a different name or clear your filters.</p></div>}
     </section>
   </div>;
 }

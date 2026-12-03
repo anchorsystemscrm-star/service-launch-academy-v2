@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { FirstMove } from "@/components/FirstMove";
 import { BrandBlock } from "@/components/BrandBlock";
 import { PricingPageContent } from "@/components/PricingPageContent";
 import { PublicHeader } from "@/components/PublicHeader";
 import { Action, Icon, ProgressBar } from "@/components/Ui";
 import { businesses } from "@/data/businesses";
 
-const featured = ["pressure-washing", "residential-cleaning", "window-cleaning", "mobile-detailing", "lawn-care", "handyman"];
+const featured = ["lawn-care-landscaping", "residential-cleaning", "window-cleaning"];
 
 function ProductPreview() {
   return <figure className="sla-product-preview" aria-label="Illustrative Service Launch Academy workspace">
@@ -26,19 +27,20 @@ export default function HomePage() {
   return <div className="sla-marketing">
     <PublicHeader />
     <section className="sla-public-hero"><div className="sla-public-wrap sla-public-hero-grid">
-      <div><p className="sla-eyebrow"><span className="sla-plan-dot" /> Your service business starts here</p>
-        <h1>Build your service business. <em>One step at a time.</em></h1>
-        <p>Choose a business Blueprint, take action each week, and get AI coaching when you need help with the next decision.</p>
-        <div className="sla-shortcuts"><Action href="/login?mode=signup">Start building</Action><Action href="#blueprints" variant="secondary" icon={false}>Explore Blueprints</Action></div>
+      <div><p className="sla-eyebrow"><span className="sla-plan-dot" /> For first-time business owners</p>
+        <h1>Your first business starts <em>with one small move.</em></h1>
+        <p>Turn a service you know into a business plan. Pick an idea, give it a name, and practice how you’ll explain, price, and deliver your first offer.</p>
+        <div className="sla-shortcuts"><Action href="#first-move">Try a first move</Action><Action href="/login?mode=signup" variant="secondary" icon={false}>Create a free account</Action></div>
       </div>
       <ProductPreview />
     </div></section>
     <div className="sla-public-wrap">
-      <section id="how-it-works" className="sla-marketing-section"><p className="sla-eyebrow">How it works</p><h2>From idea to first action.</h2>
+      <FirstMove />
+      <section id="how-it-works" className="sla-marketing-section"><p className="sla-eyebrow">How it works</p><h2>Build something you can show.</h2>
         <div className="sla-marketing-grid">{[
           { icon: "library", title: "Choose a service", text: "Compare business models, startup costs and the kind of work each service involves." },
-          { icon: "blueprint", title: "Follow your Blueprint", text: "Work through ordered weekly tasks for setup, pricing, customer acquisition and delivery." },
-          { icon: "coach", title: "Get help along the way", text: "Use the Coach to draft a quote, plan a follow-up or work through a launch decision on eligible plans." }
+          { icon: "blueprint", title: "Make the idea yours", text: "Give it a name and follow a Blueprint. Start with a real output, like a sample quote or a simple service checklist." },
+          { icon: "coach", title: "Come back to a clear next step", text: "See what you finished and where to pick up. Share a milestone if you want, without showing your private work." }
         ].map((item) => <article className="sla-card" key={item.title}><span className="sla-section-icon"><Icon name={item.icon as "library" | "blueprint" | "coach"} /></span><h3>{item.title}</h3><p className="sla-muted">{item.text}</p></article>)}</div>
       </section>
       <section id="blueprints" className="sla-marketing-section"><div className="sla-section-heading"><div><p className="sla-eyebrow">Business library</p><h2>Find a business you can build.</h2></div><Action href="/login?mode=signup" variant="secondary">Browse all {businesses.length}</Action></div>
@@ -47,7 +49,7 @@ export default function HomePage() {
       <section className="sla-marketing-section"><PricingPageContent compact /></section>
       <section className="sla-marketing-section sla-faq"><p className="sla-eyebrow">Questions</p><h2>Before you get started</h2>
         {[
-          ["Can I explore before subscribing?", "Yes. Preview includes business discovery and Blueprint previews. Core unlocks the full launch plan."],
+          ["Can I explore before subscribing?", "Yes. The sample exercises are open to everyone. A free Preview account lets you browse the library, name a business, and preview a Blueprint. Core unlocks the full launch plan."],
           ["What is a Blueprint?", "A service-specific roadmap with weekly objectives, tasks, examples and operating guidance."],
           ["Which plans include AI Coach?", "Pro and Elite include AI Business Coach. Elite also includes marketing, SOP and image modes."],
           ["Does my progress follow me to another device?", "Workspace progress is stored in the current browser. Cross-device persistence is planned."]
